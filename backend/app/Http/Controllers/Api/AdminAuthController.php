@@ -93,9 +93,6 @@ class AdminAuthController extends Controller
             ], 403);
         }
 
-        // Revoke previous tokens
-        $admin->tokens()->delete();
-        
         // Create new token
         $token = $admin->createToken('admin-panel-token')->plainTextToken;
         
