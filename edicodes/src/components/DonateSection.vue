@@ -194,14 +194,14 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 
-const amount = ref(250000)
+const amount = ref(500000)
 const name = ref('')
 const email = ref('')
 const message = ref('')
 const isLoading = ref(false)
 const error = ref('')
 const amountError = ref('')
-const presets = [50000, 250000, 1000000]
+const presets = [250000, 500000, 1000000]
 const formatAmount = (value) => new Intl.NumberFormat('fa-IR').format(value)
 const showSuccess = ref(false)
 const successMessage = ref('')
