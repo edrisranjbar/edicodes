@@ -86,13 +86,13 @@ class PageViewController extends Controller
         $totalViews = PageView::forPeriod($startDate, $endDate)->count();
         
         // Unique visitors
-        $uniqueVisitors = PageView::forPeriod($startDate, $endDate)->distinct()->count('ip_address');
+        $uniqueVisitors = PageView::forPeriod($startDate, $endDate)->uniqueVisitorsCount();
         
         // Daily views for chart
         $dailyViews = PageView::select(
                 DB::raw('DATE(viewed_at) as date'),
                 DB::raw('COUNT(*) as views'),
-                DB::raw('COUNT(DISTINCT ip_address) as unique_visitors')
+                DB::raw(PageView::uniqueVisitorCountSql().' as unique_visitors')
             )
             ->forPeriod($startDate, $endDate)
             ->groupBy(DB::raw('DATE(viewed_at)'))
@@ -103,7 +103,7 @@ class PageViewController extends Controller
         $topPosts = Post::select(
                 'posts.*', 
                 DB::raw('COUNT(page_views.id) as views_count'),
-                DB::raw('COUNT(DISTINCT page_views.ip_address) as unique_visitors_count')
+                DB::raw(PageView::uniqueVisitorCountSql().' as unique_visitors_count')
             )
             ->join('page_views', function($join) {
                 $join->on('posts.id', '=', 'page_views.page_id')
@@ -120,7 +120,7 @@ class PageViewController extends Controller
         $topPages = PageView::select(
                 'referrer as path', 
                 DB::raw('COUNT(*) as views_count'),
-                DB::raw('COUNT(DISTINCT ip_address) as unique_visitors')
+                DB::raw(PageView::uniqueVisitorCountSql().' as unique_visitors')
             )
             ->where('page_type', '=', 'route')
             ->whereBetween('viewed_at', [$startDate, $endDate])
@@ -193,7 +193,7 @@ class PageViewController extends Controller
             ->select(
                 DB::raw('DATE(viewed_at) as date'),
                 DB::raw('COUNT(*) as views'),
-                DB::raw('COUNT(DISTINCT ip_address) as unique_visitors')
+                DB::raw(PageView::uniqueVisitorCountSql().' as unique_visitors')
             )
             ->forPeriod($startDate, $endDate)
             ->groupBy(DB::raw('DATE(viewed_at)'))

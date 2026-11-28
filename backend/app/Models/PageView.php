@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Support\Facades\DB;
 
 class PageView extends Model
 {
@@ -73,17 +72,30 @@ class PageView extends Model
         return $pageView;
     }
 
+    public static function uniqueVisitorCountSql(): string
+    {
+        $connection = (new static())->getConnection();
+        $grammar = $connection->getQueryGrammar();
+        $ip = $grammar->wrap('page_views.ip_address');
+        $agent = "COALESCE(" . $grammar->wrap('page_views.user_agent') . ", '')";
+
+        // MySQL treats || as logical OR, so use CONCAT on MySQL/MariaDB.
+        // Keep a separator and tolerate old records without a user agent.
+        $identity = in_array($connection->getDriverName(), ['sqlite', 'pgsql'], true)
+            ? "$ip || '|' || $agent"
+            : "CONCAT($ip, '|', $agent)";
+
+        return "COUNT(DISTINCT $identity)";
+    }
+
     public function scopeUniqueVisitors($query)
     {
-        // Use both IP address and user agent to better identify unique visitors
-        return $query->select(DB::raw('COUNT(DISTINCT ip_address || user_agent) as count'));
+        return $query->selectRaw(static::uniqueVisitorCountSql().' as count');
     }
 
     public function scopeUniqueVisitorsCount($query)
     {
-        // Get unique visitors count using both IP and user agent
-        $result = $query->select(DB::raw('COUNT(DISTINCT ip_address || user_agent) as count'))->first();
-        return $result ? $result->count : 0;
+        return (int) $query->uniqueVisitors()->value('count');
     }
 
     public function scopeForDate($query, $date)
