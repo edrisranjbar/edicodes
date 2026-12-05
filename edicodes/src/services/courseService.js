@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { publicHttp } from './publicRequests.js';
 
 // Get the API base URL from config
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
@@ -40,32 +41,15 @@ const courseService = {
    * @returns {Promise} - API response
    */
   async getPublicCourses() {
-    const instance = axios.create({
-      baseURL: API_URL,
-      headers: {
-        'Accept': 'application/json'
-      }
-    });
-    return instance.get('/courses');
+    return publicHttp.get(`${API_URL}/courses`, { headers: { Accept: 'application/json' } });
   },
 
-  /**
-   * Get course contents (public)
-   * @param {number|string} courseId - Course ID
-   * @returns {Promise} - API response
-   */
   async getPublicCourseContents(courseId) {
-    const instance = axios.create({
-      baseURL: API_URL,
-      headers: {
-        'Accept': 'application/json'
-      }
-    });
-    return instance.get(`/courses/${courseId}/contents`);
+    return publicHttp.get(`${API_URL}/courses/${courseId}/contents`, { headers: { Accept: 'application/json' } });
   },
 
   async getPublicCourse(slug) {
-    return axios.get(`${API_URL}/courses/slug/${encodeURIComponent(slug)}`, {
+    return publicHttp.get(`${API_URL}/courses/slug/${encodeURIComponent(slug)}`, {
       headers: { Accept: 'application/json' }
     });
   },
@@ -74,7 +58,7 @@ const courseService = {
     const userToken = localStorage.getItem('user_token');
     const adminToken = localStorage.getItem('admin_token');
     const prefix = adminToken && !userToken ? '/admin' : '';
-    return axios.get(`${API_URL}${prefix}/courses/${courseId}/contents/${contentId}`, {
+    return publicHttp.get(`${API_URL}${prefix}/courses/${courseId}/contents/${contentId}`, {
       headers: { Accept: 'application/json', Authorization: `Bearer ${userToken || adminToken || ''}` }
     });
   },

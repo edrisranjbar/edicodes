@@ -1,24 +1,29 @@
 <template>
-  <section id="blog" class="py-16">
+  <section id="blog" ref="section" class="py-16">
     <div class="container mx-auto px-4 sm:px-6 lg:px-8">
       <h2 class="text-4xl font-bold mb-12 text-center font-vazir">
         <span class="text-primary">وبلاگ</span> من
       </h2>
       
       <!-- Loading state -->
-      <div v-if="loading" class="flex justify-center py-12">
+      <div v-if="!requested" class="flex justify-center py-12">
+        <router-link to="/blog" class="text-primary">مشاهده همه مطالب</router-link>
+      </div>
+      <div v-else-if="loading" role="status" aria-label="در حال بارگذاری مطالب" class="flex justify-center py-12">
         <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
       </div>
       
       <!-- Error state -->
-      <div v-else-if="error" class="flex flex-col items-center justify-center py-12 px-4 bg-black/40 rounded-2xl border border-white/5">
+      <div v-else-if="error" role="alert" class="flex flex-col items-center justify-center py-12 px-4 bg-black/40 rounded-2xl border border-white/5">
         <div class="w-16 h-16 bg-red-500/10 rounded-lg flex items-center justify-center mb-4">
           <font-awesome-icon icon="exclamation-circle" class="text-2xl text-red-500" />
         </div>
         <h3 class="text-xl font-semibold mb-2 font-vazir text-white">خطایی رخ داد</h3>
         <p class="text-white/70 text-center font-vazir max-w-lg">
-          متاسفانه در بارگذاری مطالب مشکلی پیش آمد. لطفا دوباره تلاش کنید.
+          در بارگذاری مطالب مشکلی پیش آمد. اتصال را بررسی کنید.
         </p>
+        <button type="button" class="mt-4 text-primary" @click="loadPosts">تلاش دوباره</button>
+        <router-link to="/blog" class="mt-4 text-primary">باز کردن وبلاگ</router-link>
       </div>
       
       <!-- Empty state -->
@@ -51,68 +56,52 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import PostCard from '@/components/PostCard.vue';
-import axios from 'axios';
+import { ref, onMounted, onBeforeUnmount } from 'vue'
+import PostCard from '@/components/PostCard.vue'
+import { publicHttp } from '@/services/publicRequests.js'
 
-const posts = ref([]);
-const loading = ref(true);
-const loadingMore = ref(false);
-const error = ref(null);
-const currentPage = ref(1);
-const hasMorePosts = ref(false);
+const section = ref(null)
+const posts = ref([])
+const requested = ref(false)
+const loading = ref(false)
+const error = ref(false)
+let observer
+let active
 
-const fetchPosts = async (page = 1) => {
+async function loadPosts() {
+  if (loading.value) return
+  requested.value = true
+  loading.value = true
+  error.value = false
+  const request = new AbortController()
+  active = request
   try {
-    const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/posts`, {
-      params: {
-        page
-      }
-    });
-    
-    return response.data;
-  } catch (err) {
-    console.error('Error fetching posts:', err);
-    error.value = err.message;
-    return null;
+    const { data } = await publicHttp.get(`${import.meta.env.VITE_API_BASE_URL}/posts`, {
+      signal: request.signal, params: { page: 1 },
+    })
+    if (!Array.isArray(data?.data)) throw new Error('Invalid posts response')
+    if (!request.signal.aborted) posts.value = data.data.slice(0, 3)
+  } catch {
+    if (!request.signal.aborted) error.value = true
+  } finally {
+    if (active === request) loading.value = false
   }
-};
-
-const loadPosts = async () => {
-  loading.value = true;
-  error.value = null;
-  
-  const data = await fetchPosts();
-  
-  if (data) {
-    posts.value = data.data;
-    hasMorePosts.value = data.meta.current_page < data.meta.last_page;
-  }
-  
-  loading.value = false;
-};
-
-const loadMorePosts = async () => {
-  if (loadingMore.value) return;
-  
-  loadingMore.value = true;
-  currentPage.value++;
-  
-  const data = await fetchPosts(currentPage.value);
-  
-  if (data) {
-    posts.value = [...posts.value, ...data.data];
-    hasMorePosts.value = data.meta.current_page < data.meta.last_page;
-  }
-  
-  loadingMore.value = false;
-};
+}
 
 onMounted(() => {
-  loadPosts();
-});
+  if (!('IntersectionObserver' in window) || !section.value || window.location.hash === '#blog') {
+    void loadPosts()
+    return
+  }
+  observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return
+    observer.disconnect()
+    void loadPosts()
+  }, { rootMargin: '350px 0px' })
+  observer.observe(section.value)
+})
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  active?.abort()
+})
 </script>
-
-<style scoped>
-/* Empty state styling */
-</style> 

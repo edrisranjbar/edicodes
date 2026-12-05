@@ -99,7 +99,12 @@
             </div>
 
             <!-- Enroll Button -->
-            <div v-if="!isEnrolled" class="w-full md:w-auto">
+            <div v-if="enrollmentChecking" role="status">در حال بررسی ثبت‌نام…</div>
+            <div v-else-if="enrollmentCheckError" role="alert">
+              <p>وضعیت ثبت‌نام مشخص نشد.</p>
+              <button type="button" class="text-primary px-2 py-2" @click="checkEnrollmentStatus(course.id)">تلاش دوباره</button>
+            </div>
+            <div v-else-if="!isEnrolled" class="w-full md:w-auto">
               <button
                 @click="enrollInCourse"
                 :disabled="enrollmentLoading"
@@ -140,7 +145,12 @@
         <h2 class="text-2xl font-bold text-white mb-6 font-vazir">محتوای دوره</h2>
 
         <!-- Contents List -->
-        <div v-if="courseContents.length > 0" class="space-y-4">
+        <p v-if="outlineLoading" role="status">در حال دریافت فهرست درس‌ها…</p>
+        <div v-else-if="outlineError" role="alert">
+          <p>فهرست درس‌ها دریافت نشد.</p>
+          <button type="button" class="text-primary px-2 py-2" @click="fetchCourseContents(course.id)">تلاش دوباره</button>
+        </div>
+        <div v-else-if="courseContents.length > 0" class="space-y-4">
           <div
             v-for="content in courseContents"
             :key="content.id"
@@ -241,6 +251,10 @@ const courseContents = ref([]);
 const isEnrolled = ref(false);
 const enrollmentLoading = ref(false);
 const contentLoading = ref(false);
+const enrollmentChecking = ref(false);
+const enrollmentCheckError = ref(false);
+const outlineLoading = ref(false);
+const outlineError = ref(false);
 
 // Methods
 const fetchCourse = async () => {
@@ -253,8 +267,8 @@ const fetchCourse = async () => {
 
     // If course is found, fetch its contents and check enrollment status
     if (course.value) {
-      await fetchCourseContents(course.value.id);
-      await checkEnrollmentStatus(course.value.id);
+      const id = course.value.id;
+      await Promise.all([fetchCourseContents(id), checkEnrollmentStatus(id)]);
     }
   } catch (error) {
     console.error('Error fetching course:', error);
@@ -265,16 +279,22 @@ const fetchCourse = async () => {
 };
 
 const fetchCourseContents = async (courseId) => {
+  outlineLoading.value = true;
+  outlineError.value = false;
   try {
     const response = await courseService.getPublicCourseContents(courseId);
     courseContents.value = response.data.data || [];
   } catch (error) {
     console.error('Error fetching course contents:', error);
-    courseContents.value = [];
+    outlineError.value = true;
+  } finally {
+    outlineLoading.value = false;
   }
 };
 
 const checkEnrollmentStatus = async (courseId) => {
+  enrollmentChecking.value = true;
+  enrollmentCheckError.value = false;
   try {
     // Check if user has a token (admin or user)
     const adminToken = localStorage.getItem('admin_token');
@@ -295,8 +315,9 @@ const checkEnrollmentStatus = async (courseId) => {
     isEnrolled.value = response.data.data?.is_enrolled || false;
   } catch (error) {
     console.error('Error checking enrollment status:', error);
-    // For now, set to false on error (user not enrolled)
-    isEnrolled.value = false;
+    enrollmentCheckError.value = true;
+  } finally {
+    enrollmentChecking.value = false;
   }
 };
 

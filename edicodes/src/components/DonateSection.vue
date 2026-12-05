@@ -192,6 +192,7 @@
 </template>
 
 <script setup>
+import { fetchJson } from '@/services/publicRequests.js'
 import { ref, computed, onMounted } from 'vue'
 
 const amount = ref(500000)
@@ -296,13 +297,7 @@ const fetchDonors = async (page = 1) => {
     donorsError.value = false
 
     const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://api.edrisranjbar.ir'
-    const response = await fetch(`${apiBaseUrl}/donations?per_page=8&page=${page}`)
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch donors')
-    }
-
-    const result = await response.json()
+    const result = await fetchJson(`${apiBaseUrl}/donations?per_page=8&page=${page}`)
 
     if (result.success && result.data) {
       if (page === 1) {

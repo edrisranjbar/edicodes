@@ -34,6 +34,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { fetchJson, withDeadline } from '@/services/publicRequests.js'
 import { normalizeStudyPath, resolveStudyLink } from '@/utils/studyNavigation.js'
 defineOptions({ name: 'StudyPage' })
 
@@ -55,9 +56,7 @@ const previousTitle = document.title
 const storage = { getItem: key => window.localStorage.getItem(key), setItem: (key, value) => window.localStorage.setItem(key, value) }
 
 async function getManifest() {
-  if (!manifestPromise) manifestPromise = fetch('/study-content/manifest.json', { cache: 'no-cache' }).then(async response => {
-    if (!response.ok) throw new Error('manifest')
-    const value = await response.json()
+  if (!manifestPromise) manifestPromise = fetchJson('/study-content/manifest.json', { cache: 'no-cache' }).then(value => {
     if (value.version !== 1 || !value.pages) throw new Error('manifest')
     return value
   }).catch(reason => { manifestPromise = null; throw reason })
@@ -123,6 +122,7 @@ async function loadPage() {
   controller = new AbortController()
   const signal = controller.signal
   const firstLoad = !hasContent.value
+  let stylesheet
   loading.value = true
   error.value = ''
   try {
@@ -133,25 +133,32 @@ async function loadPage() {
       error.value = 'این درس هنوز در برنامهٔ منتشرشده وجود ندارد. از فهرست فصل‌ها یا برنامهٔ مطالعه وارد شو.'
       return
     }
-    let stylesheet = document.querySelector('link[data-study-styles]')
+    stylesheet = document.querySelector('link[data-study-styles]')
     if (!stylesheet) {
       stylesheet = document.createElement('link')
       stylesheet.rel = 'stylesheet'
       stylesheet.dataset.studyStyles = ''
       document.head.appendChild(stylesheet)
     }
-    const styleReady = new Promise((resolve, reject) => {
-      if (stylesheet.getAttribute('href') === manifest.stylesheet && stylesheet.sheet) return resolve()
-      stylesheet.onload = resolve
-      stylesheet.onerror = () => reject(new Error('stylesheet'))
-      stylesheet.href = manifest.stylesheet
-    })
-    const response = await fetch(pageUrl, { signal })
-    if (!response.ok) throw new Error('page')
-    const page = await response.json()
-    // An absolute URL keeps the Vite dev server from treating this public file as a source import.
-    const runtime = page.module ? await import(/* @vite-ignore */ new URL(page.module, window.location.origin).href) : null
-    await styleReady
+    const [page, runtime] = await withDeadline(async requestSignal => {
+      const styleReady = new Promise((resolve, reject) => {
+        if (stylesheet.getAttribute('href') === manifest.stylesheet && stylesheet.sheet) return resolve()
+        const onAbort = () => reject(requestSignal.reason)
+        stylesheet.addEventListener('load', resolve, { once: true, signal: requestSignal })
+        stylesheet.addEventListener('error', () => {
+          if (current === sequence) stylesheet.remove()
+          reject(new Error('stylesheet'))
+        }, { once: true, signal: requestSignal })
+        requestSignal.addEventListener('abort', onAbort, { once: true })
+        stylesheet.href = manifest.stylesheet
+      })
+      const content = fetchJson(pageUrl, { signal: requestSignal }).then(async page => [
+        page,
+        page.module ? await import(/* @vite-ignore */ new URL(page.module, window.location.origin).href) : null,
+      ])
+      const [result] = await Promise.all([content, styleReady])
+      return result
+    }, { signal })
     if (current !== sequence || !host.value) return
     // The previous page stays visible until this point, so its window listeners are only removed now.
     reset()
@@ -172,7 +179,11 @@ async function loadPage() {
     normalizeLinks()
     requestAnimationFrame(() => placeView(firstLoad))
   } catch (reason) {
-    if (reason.name !== 'AbortError' && current === sequence) error.value = 'دریافت محتوای درس ممکن نشد. اتصال را بررسی کن و دوباره تلاش کن.'
+    if (reason.name !== 'AbortError' && current === sequence) {
+      // A failed or still-pending link needs replacing so retry performs a new request.
+      if (stylesheet && !stylesheet.sheet) stylesheet.remove()
+      error.value = 'دریافت محتوای درس ممکن نشد. اتصال را بررسی کن و دوباره تلاش کن.'
+    }
   } finally {
     if (current === sequence) loading.value = false
   }
