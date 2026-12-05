@@ -145,7 +145,10 @@ async function loadPage() {
         if (stylesheet.getAttribute('href') === manifest.stylesheet && stylesheet.sheet) return resolve()
         const onAbort = () => reject(requestSignal.reason)
         stylesheet.addEventListener('load', resolve, { once: true, signal: requestSignal })
-        stylesheet.addEventListener('error', () => reject(new Error('stylesheet')), { once: true, signal: requestSignal })
+        stylesheet.addEventListener('error', () => {
+          if (current === sequence) stylesheet.remove()
+          reject(new Error('stylesheet'))
+        }, { once: true, signal: requestSignal })
         requestSignal.addEventListener('abort', onAbort, { once: true })
         stylesheet.href = manifest.stylesheet
       })
