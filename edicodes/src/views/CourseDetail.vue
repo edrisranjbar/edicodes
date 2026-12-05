@@ -253,8 +253,8 @@ const fetchCourse = async () => {
 
     // If course is found, fetch its contents and check enrollment status
     if (course.value) {
-      await fetchCourseContents(course.value.id);
-      await checkEnrollmentStatus(course.value.id);
+      const id = course.value.id;
+      await Promise.all([fetchCourseContents(id), checkEnrollmentStatus(id)]);
     }
   } catch (error) {
     console.error('Error fetching course:', error);

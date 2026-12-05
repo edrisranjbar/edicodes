@@ -44,19 +44,20 @@
       </div>
       
       <!-- Loading state -->
-      <div v-if="loading" class="flex justify-center py-12">
+      <div v-if="loading" role="status" aria-label="در حال بارگذاری مطالب" class="flex justify-center py-12">
         <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
       </div>
       
       <!-- Error state -->
-      <div v-else-if="error" class="flex flex-col items-center justify-center py-12 px-4 bg-black/40 rounded-2xl border border-white/5">
+      <div v-else-if="error" role="alert" class="flex flex-col items-center justify-center py-12 px-4 bg-black/40 rounded-2xl border border-white/5">
         <div class="w-16 h-16 bg-red-500/10 rounded-lg flex items-center justify-center mb-4">
           <font-awesome-icon icon="exclamation-circle" class="text-2xl text-red-500" />
         </div>
         <h3 class="text-xl font-semibold mb-2 font-vazir text-white">خطایی رخ داد</h3>
         <p class="text-white/70 text-center font-vazir max-w-lg">
-          متاسفانه در بارگذاری مطالب مشکلی پیش آمد. لطفا دوباره تلاش کنید.
+          در بارگذاری مطالب مشکلی پیش آمد. اتصال را بررسی کنید.
         </p>
+        <button type="button" class="mt-4 text-primary" @click="loadPosts">تلاش دوباره</button>
       </div>
       
       <!-- No results state -->
@@ -76,7 +77,8 @@
       </div>
       
       <!-- Pagination -->
-      <div v-if="posts.length > 0 && hasMorePosts" class="flex justify-center mt-10">
+      <div v-if="!loading && !error && posts.length && hasMorePosts" class="flex flex-col items-center mt-10 gap-3">
+        <p v-if="moreError" role="alert" class="text-white/70">مطالب بیشتر دریافت نشد. دوباره تلاش کنید.</p>
         <button 
           @click="loadMorePosts" 
           class="px-6 py-3 bg-primary/10 text-primary hover:bg-primary/20 rounded-lg transition-colors duration-300 font-vazir"
@@ -91,112 +93,99 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import PostCard from '@/components/PostCard.vue';
-import axios from 'axios';
-import analyticsService from '@/services/analyticsService';
+import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { useRoute } from 'vue-router'
+import PostCard from '@/components/PostCard.vue'
+import { publicHttp } from '@/services/publicRequests.js'
+import analyticsService from '@/services/analyticsService'
 
-const posts = ref([]);
-const categories = ref([]);
-const loading = ref(true);
-const loadingMore = ref(false);
-const error = ref(null);
-const currentPage = ref(1);
-const hasMorePosts = ref(false);
-const searchQuery = ref('');
-const selectedCategory = ref('');
+const route = useRoute()
+const apiBase = import.meta.env.VITE_API_BASE_URL
+const posts = ref([])
+const categories = ref([])
+const loading = ref(true)
+const loadingMore = ref(false)
+const error = ref(false)
+const moreError = ref(false)
+const currentPage = ref(1)
+const hasMorePosts = ref(false)
+const searchQuery = ref('')
+const selectedCategory = ref(typeof route.query.category === 'string' ? route.query.category : '')
+let controller
+let activeFilters = {}
+const categoriesRequest = new AbortController()
 
-const fetchCategories = async () => {
+async function fetchCategories() {
   try {
-    const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/categories`);
-    console.log('Categories response:', response.data);
-    
-    // Check if response has data property (Laravel API Resource format)
-    if (response.data && Array.isArray(response.data.data)) {
-      categories.value = response.data.data;
-    } else if (Array.isArray(response.data)) {
-      categories.value = response.data;
-    } else {
-      console.error('Unexpected categories response format:', response.data);
-    }
-  } catch (err) {
-    console.error('Error fetching categories:', err);
+    const { data } = await publicHttp.get(`${apiBase}/categories`, { signal: categoriesRequest.signal })
+    const list = data?.data ?? data
+    if (Array.isArray(list)) categories.value = list
+  } catch {
+    // Listing remains usable without categories.
   }
-};
+}
 
-const fetchPosts = async (page = 1, search = '', category = '') => {
+async function fetchPosts(page, filters, signal) {
+  const { data } = await publicHttp.get(`${apiBase}/posts`, { params: { page, ...filters }, signal })
+  if (!Array.isArray(data?.data)) throw new Error('Invalid posts response')
+  return data
+}
+
+async function loadPosts() {
+  controller?.abort()
+  const request = new AbortController()
+  controller = request
+  loading.value = true
+  loadingMore.value = false
+  error.value = false
+  moreError.value = false
+  currentPage.value = 1
+  hasMorePosts.value = false
+  activeFilters = {
+    ...(searchQuery.value.trim() ? { search: searchQuery.value.trim() } : {}),
+    ...(selectedCategory.value ? { category: selectedCategory.value } : {}),
+  }
   try {
-    const params = { page };
-    
-    if (search) {
-      params.search = search;
-    }
-    
-    if (category) {
-      params.category = category;
-    }
-    
-    const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/posts`, { params });
-    
-    return response.data;
-  } catch (err) {
-    console.error('Error fetching posts:', err);
-    error.value = err.message;
-    return null;
+    const data = await fetchPosts(1, activeFilters, request.signal)
+    if (request.signal.aborted) return
+    posts.value = data.data
+    hasMorePosts.value = data.meta?.current_page < data.meta?.last_page
+  } catch {
+    if (!request.signal.aborted) error.value = true
+  } finally {
+    if (controller === request) loading.value = false
   }
-};
+}
 
-const loadPosts = async () => {
-  loading.value = true;
-  error.value = null;
-  currentPage.value = 1;
-  
-  const data = await fetchPosts(1, searchQuery.value, selectedCategory.value);
-  
-  if (data) {
-    if (Array.isArray(data.data)) {
-      posts.value = data.data;
-      hasMorePosts.value = data.meta && data.meta.current_page < data.meta.last_page;
-    } else {
-      console.error('Unexpected posts response format:', data);
-      error.value = 'فرمت پاسخ API نامعتبر است';
-    }
+async function loadMorePosts() {
+  if (loading.value || loadingMore.value || !hasMorePosts.value) return
+  const request = controller
+  const next = currentPage.value + 1
+  loadingMore.value = true
+  moreError.value = false
+  try {
+    const data = await fetchPosts(next, activeFilters, request.signal)
+    if (request.signal.aborted) return
+    const known = new Set(posts.value.map(post => post.id))
+    posts.value = [...posts.value, ...data.data.filter(post => !known.has(post.id))]
+    currentPage.value = next
+    hasMorePosts.value = data.meta?.current_page < data.meta?.last_page
+  } catch {
+    if (!request.signal.aborted) moreError.value = true
+  } finally {
+    if (controller === request) loadingMore.value = false
   }
-  
-  loading.value = false;
-};
+}
 
-const loadMorePosts = async () => {
-  if (loadingMore.value) return;
-  
-  loadingMore.value = true;
-  currentPage.value++;
-  
-  const data = await fetchPosts(currentPage.value, searchQuery.value, selectedCategory.value);
-  
-  if (data && Array.isArray(data.data)) {
-    posts.value = [...posts.value, ...data.data];
-    hasMorePosts.value = data.meta && data.meta.current_page < data.meta.last_page;
-  }
-  
-  loadingMore.value = false;
-};
-
-const handleSearch = () => {
-  loadPosts();
-};
-
-const filterByCategory = () => {
-  loadPosts();
-};
-
+const handleSearch = loadPosts
+const filterByCategory = loadPosts
 onMounted(() => {
-  fetchCategories();
-  loadPosts();
-  
-  
-  // Page view tracking
-  analyticsService.recordGenericPageView('/blog')
-    .catch(err => console.error('Error recording page view:', err));
-});
-</script> 
+  void fetchCategories()
+  void loadPosts()
+  analyticsService.recordGenericPageView('/blog').catch(() => {})
+})
+onBeforeUnmount(() => {
+  controller?.abort()
+  categoriesRequest.abort()
+})
+</script>
