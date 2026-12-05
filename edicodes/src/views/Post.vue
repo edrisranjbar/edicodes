@@ -111,7 +111,7 @@
         </footer>
 
         <!-- Comments Section -->
-        <CommentSection v-if="post.id" :post-id="post.id" />
+        <CommentSection v-if="post.id" :key="post.id" :post-id="post.id" />
       </article>
     </div>
   </div>

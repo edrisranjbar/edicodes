@@ -122,6 +122,7 @@ async function loadPage() {
   controller = new AbortController()
   const signal = controller.signal
   const firstLoad = !hasContent.value
+  let stylesheet
   loading.value = true
   error.value = ''
   try {
@@ -132,7 +133,7 @@ async function loadPage() {
       error.value = 'این درس هنوز در برنامهٔ منتشرشده وجود ندارد. از فهرست فصل‌ها یا برنامهٔ مطالعه وارد شو.'
       return
     }
-    let stylesheet = document.querySelector('link[data-study-styles]')
+    stylesheet = document.querySelector('link[data-study-styles]')
     if (!stylesheet) {
       stylesheet = document.createElement('link')
       stylesheet.rel = 'stylesheet'
@@ -175,7 +176,11 @@ async function loadPage() {
     normalizeLinks()
     requestAnimationFrame(() => placeView(firstLoad))
   } catch (reason) {
-    if (reason.name !== 'AbortError' && current === sequence) error.value = 'دریافت محتوای درس ممکن نشد. اتصال را بررسی کن و دوباره تلاش کن.'
+    if (reason.name !== 'AbortError' && current === sequence) {
+      // A failed or still-pending link needs replacing so retry performs a new request.
+      if (stylesheet && !stylesheet.sheet) stylesheet.remove()
+      error.value = 'دریافت محتوای درس ممکن نشد. اتصال را بررسی کن و دوباره تلاش کن.'
+    }
   } finally {
     if (current === sequence) loading.value = false
   }
