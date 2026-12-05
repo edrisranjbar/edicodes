@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { READ_TIMEOUT_MS } from './publicRequests.js';
 
 // Get the API base URL from config
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
@@ -56,7 +57,7 @@ const enrollmentService = {
    */
   async checkEnrollmentStatus(courseId) {
     const instance = createAuthInstance();
-    return instance.get(`/courses/${courseId}/enrollment-status`);
+    return instance.get(`/courses/${courseId}/enrollment-status`, { timeout: READ_TIMEOUT_MS });
   },
   /**
    * Get enrollment statistics (admin)
