@@ -194,8 +194,6 @@ onMounted(() => {
   fetchCategories();
   loadPosts();
   
-  // Update document title
-  document.title = 'وبلاگ | ادیکدز';
   
   // Page view tracking
   analyticsService.recordGenericPageView('/blog')

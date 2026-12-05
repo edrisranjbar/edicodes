@@ -3,6 +3,7 @@ import Home from '@/views/Home.vue'
 import NotFound from '@/views/NotFound.vue'
 import DonationSuccess from '@/views/DonationSuccess.vue'
 import Contact from '@/views/Contact.vue'
+import { searchMeta } from '@/utils/searchMeta'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -204,6 +205,21 @@ router.beforeEach((to, from, next) => {
   } else {
     next()
   }
+})
+
+router.afterEach((to, from, failure) => {
+  if (failure) return
+  const noindex = to.matched.some(record => record.name === 'admin') ||
+    ['admin-login', 'donation-success', 'not-found'].includes(to.name)
+  const blog = to.name === 'blog'
+  searchMeta({
+    path: to.path,
+    noindex,
+    canonical: to.name !== 'post',
+    title: blog ? 'وبلاگ ادیکدز | آموزش برنامه‌نویسی و توسعه بک‌اند' :
+      to.name === 'not-found' ? 'صفحه پیدا نشد | ادیکدز' : undefined,
+    description: blog ? 'آموزش فارسی توسعه بک‌اند، لاراول، پایتون، لینوکس و API همراه با مثال‌های عملی و خبرهای فناوری.' : undefined,
+  })
 })
 
 export default router
