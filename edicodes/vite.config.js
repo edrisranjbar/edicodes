@@ -6,6 +6,8 @@ import path from 'path'
 export default defineConfig(({ mode }) => {
   // Load environment variables from .env files
   const env = loadEnv(mode, process.cwd())
+  const apiBase = (process.env.VITE_API_BASE_URL || env.VITE_API_BASE_URL ||
+    'https://api.edrisranjbar.ir/api').replace(/\/+$/, '')
 
   return {
     plugins: [vue()],
@@ -16,7 +18,7 @@ export default defineConfig(({ mode }) => {
     },
     // Pass environment variables to client
     define: {
-      'import.meta.env.VITE_API_BASE_URL': JSON.stringify(env.VITE_API_BASE_URL || 'https://api.edrisranjbar.ir'),
+      'import.meta.env.VITE_API_BASE_URL': JSON.stringify(apiBase),
     }
   }
 })
