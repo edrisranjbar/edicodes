@@ -43,8 +43,12 @@
           <img
             src="@/assets/images/hero.jpg"
             alt="ادریس رنجبر"
+            width="407"
+            height="576"
             class="w-48 sm:w-64 md:w-80 lg:w-96 max-w-md mx-auto rounded-2xl shadow-xl"
             loading="eager"
+            fetchpriority="high"
+            decoding="async"
           />
           <!-- Decorative Elements -->
           <div class="absolute -top-4 -right-4 w-20 sm:w-24 lg:w-24 h-20 sm:h-24 lg:h-24 bg-primary/20 rounded-full blur-xl"></div>

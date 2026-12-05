@@ -43,7 +43,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import axios from 'axios';
+import { publicHttp } from '@/services/publicRequests.js';
 import CommentForm from './CommentForm.vue';
 import CommentItem from './CommentItem.vue';
 
@@ -71,7 +71,7 @@ const getChildComments = (parentId) => {
 const fetchComments = async () => {
   try {
     loading.value = true;
-    const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/posts/${props.postId}/comments`);
+    const response = await publicHttp.get(`${import.meta.env.VITE_API_BASE_URL}/posts/${props.postId}/comments`);
     comments.value = response.data.data || [];
   } catch (error) {
     console.error('Error fetching comments:', error);
