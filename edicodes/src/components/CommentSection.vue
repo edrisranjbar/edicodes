@@ -22,6 +22,11 @@
       <div class="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div>
     </div>
 
+    <div v-else-if="commentsError" role="alert" class="text-center py-8 text-white/70">
+      <p>دیدگاه‌ها دریافت نشد.</p>
+      <button type="button" class="mt-2 px-4 py-2 text-primary" @click="fetchComments">تلاش دوباره</button>
+    </div>
+
     <div v-else-if="comments.length === 0" class="text-center py-8 text-white/60 font-vazir">
       <font-awesome-icon icon="comment-slash" class="text-3xl mb-4 opacity-30" />
       <p>هنوز دیدگاهی برای این مطلب ثبت نشده است.</p>
@@ -56,6 +61,7 @@ const props = defineProps({
 
 const comments = ref([]);
 const loading = ref(true);
+const commentsError = ref(false);
 
 // Filter comments to get parent comments (no parent_id)
 const parentComments = computed(() => {
@@ -71,9 +77,11 @@ const getChildComments = (parentId) => {
 const fetchComments = async () => {
   try {
     loading.value = true;
+    commentsError.value = false;
     const response = await publicHttp.get(`${import.meta.env.VITE_API_BASE_URL}/posts/${props.postId}/comments`);
     comments.value = response.data.data || [];
   } catch (error) {
+    commentsError.value = true;
     console.error('Error fetching comments:', error);
   } finally {
     loading.value = false;
