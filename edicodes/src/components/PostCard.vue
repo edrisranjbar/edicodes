@@ -1,83 +1,48 @@
 <template>
-  <div class="overflow-hidden rounded-lg border border-white/10 bg-black/30 transition-all duration-300 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/10">
-    <router-link :to="`/blog/${post.slug}`" class="block">
-      <div class="relative pb-[56.25%] bg-black/50 overflow-hidden group">
-        <div v-if="!post.image || imageError" class="absolute inset-0 flex items-center justify-center bg-black/50">
-          <font-awesome-icon icon="book" class="text-4xl text-primary/30" />
-        </div>
-        <img 
-          v-else
-          :src="post.image" 
-          :alt="post.title"
-          loading="lazy"
-          decoding="async"
-          class="absolute h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" 
-          @error="handleImageError"
-        />
-        <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
-          <span class="text-sm text-white font-vazir">مشاهده مطلب</span>
-        </div>
+  <article class="post-card">
+    <RouterLink :to="postRoute" class="post-image" :aria-label="post.title" tabindex="-1">
+      <img v-if="post.image && !imageError" :src="post.image" alt="" loading="lazy" decoding="async" @error="imageError = true">
+      <div v-else class="post-art" aria-hidden="true"><span></span><i></i><b></b></div>
+    </RouterLink>
+    <div class="post-card-copy">
+      <div class="post-card-meta">
+        <span>{{ post.category?.name || 'عمومی' }}</span>
+        <time v-if="date" :datetime="post.published_at">{{ date }}</time>
       </div>
-    </router-link>
-    <div class="p-4">
-      <div class="mb-2 flex items-center flex-wrap gap-2">
-        <span class="rounded-full bg-primary/20 px-3 py-1 text-xs text-primary">
-          {{ post.category?.name || 'عمومی' }}
-        </span>
-        <span class="text-xs text-white/50">{{ formatDate(post.published_at) }}</span>
-      </div>
-      <router-link :to="`/blog/${post.slug}`" class="block group">
-        <h3 class="mb-2 text-xl font-bold font-vazir line-clamp-2 group-hover:text-primary transition-colors duration-300">{{ post.title }}</h3>
-      </router-link>
-      <p class="mb-4 text-sm text-white/70 font-vazir line-clamp-3">{{ post.summary }}</p>
-      <router-link
-        :to="`/blog/${post.slug}`"
-        class="inline-flex items-center text-primary hover:text-primary-dark transition-colors"
-      >
-        <span>ادامه مطلب</span>
-        <font-awesome-icon icon="arrow-left" class="mr-1" />
-      </router-link>
+      <h3><RouterLink :to="postRoute">{{ post.title }}</RouterLink></h3>
+      <p v-if="post.summary">{{ post.summary }}</p>
+      <RouterLink :to="postRoute" class="post-card-cta" :aria-label="`خواندن مقاله: ${post.title}`">خواندن مقاله <span aria-hidden="true">←</span></RouterLink>
     </div>
-  </div>
+  </article>
 </template>
 
 <script setup>
-import { ref } from 'vue';
-
-const props = defineProps({
-  post: {
-    type: Object,
-    required: true
-  }
-});
-
-const imageError = ref(false);
-
-const handleImageError = () => {
-  imageError.value = true;
-};
-
-const formatDate = (dateString) => {
-  if (!dateString) return '';
-  const date = new Date(dateString);
-  const options = { year: 'numeric', month: 'long', day: 'numeric' };
-  // Convert to Persian date format
-  return new Intl.DateTimeFormat('fa-IR', options).format(date);
-};
+import { computed, ref, watch } from 'vue'
+const props = defineProps({ post: { type: Object, required: true } })
+const imageError = ref(false)
+watch(() => props.post.image, () => { imageError.value = false })
+const postRoute = computed(() => ({ name:'post', params:{ slug:props.post.slug } }))
+const formatter = new Intl.DateTimeFormat('fa-IR', { year:'numeric', month:'long', day:'numeric' })
+const date = computed(() => {
+  const value = new Date(props.post.published_at)
+  return props.post.published_at && !Number.isNaN(value.valueOf()) ? formatter.format(value) : ''
+})
 </script>
 
 <style scoped>
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.line-clamp-3 {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
+.post-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid #293852;border-radius:1rem;background:#111b2c;color:#edf4ff}
+.post-card:hover,.post-card:focus-within{border-color:#7796c4}
+.post-image{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;background:#142843}
+.post-image img{display:block;width:100%;height:100%;object-fit:cover}
+.post-art{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 35% 20%,#284978,transparent 68%),linear-gradient(145deg,#192c49,#0c172d)}
+.post-art span,.post-art i,.post-art b{position:absolute;display:block;width:28%;aspect-ratio:1;border:1px solid #80a7ed66;border-radius:18%;transform:rotate(33deg)}
+.post-art i{width:36%;transform:rotate(52deg);border-color:#ffcb7866}
+.post-art b{width:18%;transform:rotate(14deg);background:#78a8ff2b}
+.post-card-copy{display:flex;flex:1;flex-direction:column;padding:1.05rem 1.15rem 1.15rem;gap:.65rem}
+.post-card-meta{display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap;color:#b6c7df;font-size:.75rem}
+.post-card-meta span{color:#ffdc9c;font-weight:650;background:#3a3125;padding:.25rem .55rem;border-radius:99px}
+h3{font-size:1.13rem;line-height:1.75;font-weight:750;overflow-wrap:anywhere}h3 a:hover{color:#afd0ff}
+.post-card-copy p{color:#bac8de;font-size:.89rem;line-height:1.9;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.post-card-cta{display:inline-flex;align-self:start;align-items:center;gap:.45rem;min-height:44px;margin-top:auto;color:#afcbff;font-size:.87rem;font-weight:700}
+a:focus-visible{outline:2px solid #ffcb78;outline-offset:2px}
 </style>

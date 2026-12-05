@@ -1,13 +1,13 @@
 <template>
-  <div class="pt-16" dir="rtl">
+  <main class="editorial-home pt-16" dir="rtl">
     <HeroSection />
-    <JourneySection />
-    <AboutMeSection />
     <ProjectsSection />
-    <PhilosophySection />
     <BlogSection />
+    <AboutMeSection />
+    <JourneySection />
+    <PhilosophySection />
     <ContactSection />
-  </div>
+  </main>
 </template>
 
 <script setup>
@@ -29,11 +29,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.btn-primary {
-  @apply px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition-colors duration-200 font-medium;
-}
-
-.btn-secondary {
-  @apply px-6 py-3 bg-transparent hover:bg-white/10 text-white border border-white/20 hover:border-white/40 rounded-lg transition-all duration-200 font-medium;
-}
-</style> 
+.editorial-home{background:#0b1220}
+.editorial-home :deep(section[id]){scroll-margin-top:5rem}
+</style>

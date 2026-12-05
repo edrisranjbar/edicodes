@@ -1,9 +1,9 @@
 <template>
   <section class="py-16 px-4 md:px-8 bg-black/40">
     <div class="container mx-auto max-w-6xl">
-      <div class="grid md:grid-cols-2 gap-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
         <!-- Contact Form -->
-        <div class="bg-black/40 p-8 rounded-2xl border border-white/5">
+        <div class="min-w-0 bg-black/40 p-4 sm:p-8 rounded-2xl border border-white/5">
           <h2 class="text-3xl font-bold mb-8 text-white">ارسال پیام</h2>
           
           <!-- Success Message -->
@@ -91,8 +91,8 @@
         </div>
 
         <!-- Contact Information -->
-        <div class="space-y-8">
-          <div class="bg-black/40 p-8 rounded-2xl border border-white/5">
+        <div class="space-y-8 min-w-0">
+          <div class="min-w-0 bg-black/40 p-4 sm:p-8 rounded-2xl border border-white/5">
             <h2 class="text-3xl font-bold mb-8 text-white">اطلاعات تماس</h2>
             <div class="space-y-6">
               <div class="flex items-center gap-4">
@@ -101,7 +101,7 @@
                 </div>
                 <div>
                   <h3 class="text-white/70 text-sm mb-1">ایمیل</h3>
-                  <a href="mailto:edrisranjbar.dev@gmail.com" class="text-white hover:text-primary transition-colors" dir="ltr">
+                  <a href="mailto:edrisranjbar.dev@gmail.com" class="text-white hover:text-primary transition-colors [overflow-wrap:anywhere]" dir="ltr">
                     edrisranjbar.dev@gmail.com
                   </a>
                 </div>
@@ -118,7 +118,7 @@
             </div>
           </div>
 
-          <div class="bg-black/40 p-8 rounded-2xl border border-white/5">
+          <div class="min-w-0 bg-black/40 p-4 sm:p-8 rounded-2xl border border-white/5">
             <h2 class="text-3xl font-bold mb-4 text-white">همکاری کنیم</h2>
             <p class="text-white/70 mb-8">
               همیشه آماده شنیدن ایده‌های جدید، پروژه‌های خلاقانه و فرصت‌های همکاری هستم.
