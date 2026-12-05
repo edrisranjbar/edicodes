@@ -123,6 +123,7 @@ import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import CommentSection from '../components/CommentSection.vue';
+import { searchMeta } from '../utils/searchMeta';
 
 const route = useRoute();
 const router = useRouter();
@@ -148,34 +149,12 @@ const handleImageError = () => {
 };
 
 const updateSeoMeta = (postData) => {
-  const title = postData?.meta_title || postData?.title || 'ادیکدز';
-  const description = postData?.meta_description || postData?.summary || 'محتوای آموزشی و تخصصی ادیکدز';
-
-  document.title = `${title} | ادیکدز`;
-
-  let descriptionTag = document.querySelector('meta[name="description"]');
-  if (!descriptionTag) {
-    descriptionTag = document.createElement('meta');
-    descriptionTag.setAttribute('name', 'description');
-    document.head.appendChild(descriptionTag);
-  }
-  descriptionTag.setAttribute('content', description);
-
-  let ogTitleTag = document.querySelector('meta[property="og:title"]');
-  if (!ogTitleTag) {
-    ogTitleTag = document.createElement('meta');
-    ogTitleTag.setAttribute('property', 'og:title');
-    document.head.appendChild(ogTitleTag);
-  }
-  ogTitleTag.setAttribute('content', title);
-
-  let ogDescriptionTag = document.querySelector('meta[property="og:description"]');
-  if (!ogDescriptionTag) {
-    ogDescriptionTag = document.createElement('meta');
-    ogDescriptionTag.setAttribute('property', 'og:description');
-    document.head.appendChild(ogDescriptionTag);
-  }
-  ogDescriptionTag.setAttribute('content', description);
+  searchMeta({
+    path: route.path,
+    title: `${postData.meta_title || postData.title} | ادیکدز`,
+    description: postData.meta_description || postData.summary || undefined,
+    type: 'article',
+  });
 };
 
 const formatDate = (dateString) => {
@@ -186,15 +165,18 @@ const formatDate = (dateString) => {
   return new Intl.DateTimeFormat('fa-IR', options).format(date);
 };
 
+let postRequest = 0;
 const fetchPost = async (slug) => {
+  const request = ++postRequest;
+  const isCurrent = () => request === postRequest && route.name === 'post' && route.params.slug === slug;
   try {
     loading.value = true;
     error.value = null;
 
     console.log('Fetching post with slug:', slug);
-    const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/posts/slug/${slug}`);
+    const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/posts/slug/${encodeURIComponent(slug)}`);
 
-    console.log('API Response:', response.data);
+    if (!isCurrent()) return;
 
     // Check if response has data property (Laravel API Resource format)
     if (response.data && response.data.data) {
@@ -202,24 +184,24 @@ const fetchPost = async (slug) => {
       post.value = response.data.data;
       console.log('Post data:', post.value);
 
-      // Record page view
-      await recordPageView(post.value.id);
-
       updateSeoMeta(post.value);
+      void recordPageView(post.value.id);
     } else {
-      // If the response doesn't have data, redirect to NotFound
-      router.replace({ name: 'not-found' });
+      error.value = 'خطا در دریافت اطلاعات';
+      loading.value = false;
       return;
     }
 
     loading.value = false;
   } catch (err) {
+    if (!isCurrent()) return;
     console.error('Error fetching post:', err);
 
     // Check if it's a 404 error
     if (err.response && err.response.status === 404) {
-      // Redirect to the 404 page
-      router.replace({ name: 'not-found' });
+      searchMeta({ path: route.path, title: 'مطلب پیدا نشد | ادیکدز', noindex: true });
+      error.value = 'مطلب مورد نظر پیدا نشد.';
+      loading.value = false;
       return;
     }
 
