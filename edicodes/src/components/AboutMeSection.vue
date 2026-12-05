@@ -22,7 +22,7 @@
             <div class="bg-black/20 backdrop-blur-sm rounded-2xl p-4 sm:p-8 border border-white/5 shadow-lg shadow-black/5" dir="ltr">
               <div class="text-white/50 mb-2 text-left">// professional summary</div>
               <div class="overflow-x-auto">
-                <pre class="text-xs sm:text-base font-mono leading-relaxed text-left min-w-[300px]"><span class="text-purple-400">const</span> <span class="text-green-400">edris</span> = {
+                <pre class="text-xs sm:text-base font-mono leading-relaxed text-left"><span class="text-purple-400">const</span> <span class="text-green-400">edris</span> = {
   <span class="text-purple-400">role</span>: <span class="text-orange-400">"Backend Dev"</span>,
   <span class="text-purple-400">experience</span>: <span class="text-purple-400">10</span>,
   <span class="text-purple-400">company</span>: <span class="text-orange-400">"Itadbeer"</span>,
