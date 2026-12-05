@@ -67,6 +67,7 @@ app.use(router)
 const startupError = document.getElementById('startup-error')
 const showStartupError = () => { if (startupError) startupError.hidden = false }
 router.onError(showStartupError)
+router.afterEach((_, __, failure) => { if (!failure && startupError) startupError.hidden = true })
 router.isReady().then(() => {
   app.mount('#app')
   if (startupError) startupError.hidden = true
