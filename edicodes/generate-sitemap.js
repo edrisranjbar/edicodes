@@ -1,128 +1,79 @@
-import fs from 'fs'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { Readable } from 'node:stream'
 import { SitemapStream, streamToPromise } from 'sitemap'
-import { Readable } from 'stream'
 import axios from 'axios'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
-const envPath = path.join(__dirname, '.env')
+const root = new URL('./', import.meta.url)
+const defaultApi = 'https://api.edrisranjbar.ir/api'
 
-if (fs.existsSync(envPath)) {
-  const envContents = fs.readFileSync(envPath, 'utf8')
-  envContents.split(/\r?\n/).forEach((line) => {
-    const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)?\s*$/)
-    if (!match) return
+export const staticPaths = [
+  '/', '/blog', '/contact', '/donation', '/study', '/study/book',
+  ...Array.from({ length: 7 }, (_, i) => `/study/book/chapter-${String(i + 1).padStart(2, '0')}`),
+]
 
-    const key = match[1]
-    let value = match[2] || ''
-
-    if (value.startsWith('"') && value.endsWith('"')) {
-      value = value.slice(1, -1)
-    } else if (value.startsWith("'") && value.endsWith("'")) {
-      value = value.slice(1, -1)
+export async function collectPostEntries(getPage) {
+  const entries = new Map()
+  let expectedPages
+  for (let page = 1; page <= (expectedPages ?? 1); page++) {
+    const { data, meta } = await getPage(page)
+    if (!Array.isArray(data) || meta?.current_page !== page ||
+        !Number.isInteger(meta?.last_page) || meta.last_page < 1 || meta.last_page > 500 ||
+        (expectedPages !== undefined && meta.last_page !== expectedPages)) {
+      throw new Error(`Invalid or changing posts pagination at page ${page}`)
     }
-
-    value = value.trim()
-
-    if (process.env[key] === undefined) {
-      process.env[key] = value
+    expectedPages = meta.last_page
+    for (const post of data) {
+      if (typeof post.slug !== 'string' || !post.slug.trim() || /[/\\?#]/.test(post.slug)) {
+        throw new Error(`Invalid published post slug on page ${page}`)
+      }
+      const url = `/blog/${encodeURIComponent(post.slug)}`
+      const lastmod = post.updated_at || post.published_at
+      entries.set(url, { url, ...(Number.isFinite(Date.parse(lastmod)) ? { lastmod } : {}) })
     }
-  })
+    if (page === expectedPages && Number.isInteger(meta.total) && entries.size !== meta.total) {
+      throw new Error('Public post count changed while generating sitemap; retry without replacing the prior sitemap')
+    }
+  }
+  return [...entries.values()]
 }
 
-const rawApiUrl =
-  process.env.VITE_API_BASE_URL || process.env.VITE_API_URL || 'http://localhost:8000/api'
-const API_URL = rawApiUrl.replace(/\/$/, '')
-
-async function fetchPostsList() {
+function configuredApi() {
+  let env = {}
   try {
-    const response = await axios.get(`${API_URL}/posts`)
-    return response.data.data || []
+    env = Object.fromEntries(readFileSync(new URL('.env', root), 'utf8').split(/\r?\n/).flatMap(line => {
+      const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*?)\s*$/)
+      return match ? [[match[1], match[2].replace(/^(['"])(.*)\1$/, '$2')]] : []
+    }))
   } catch (error) {
-    console.error('Error fetching posts:', error?.response?.data || error)
-    return []
+    if (error.code !== 'ENOENT') throw error
   }
-}
-
-async function fetchCategoriesList() {
-  try {
-    const response = await axios.get(`${API_URL}/categories`)
-    return response.data.data || []
-  } catch (error) {
-    console.error('Error fetching categories:', error?.response?.data || error)
-    return []
-  }
-}
-
-async function fetchCoursesList() {
-  try {
-    const response = await axios.get(`${API_URL}/courses`)
-    return response.data.data || []
-  } catch (error) {
-    console.error('Error fetching courses:', error?.response?.data || error)
-    return []
-  }
+  return (process.env.SITEMAP_API_URL || process.env.VITE_API_BASE_URL ||
+    process.env.VITE_API_URL || env.VITE_API_BASE_URL || env.VITE_API_URL || defaultApi).replace(/\/+$/, '')
 }
 
 async function generateSitemap() {
-  try {
-    // Fetch data from the API
-    const posts = await fetchPostsList()
-    const categories = await fetchCategoriesList()
-    // const courses = await fetchCoursesList();
-
-    // Define static routes
-    const staticRoutes = [
-      { url: '/', changefreq: 'daily', priority: 1.0 },
-      { url: '/blog', changefreq: 'daily', priority: 0.9 },
-      { url: '/contact', changefreq: 'monthly', priority: 0.8 },
-      { url: '/study', changefreq: 'weekly', priority: 0.8 },
-      { url: '/study/book', changefreq: 'weekly', priority: 0.8 },
-      ...Array.from({ length: 7 }, (_, i) => ({ url: `/study/book/chapter-${String(i + 1).padStart(2, '0')}`, changefreq: 'monthly', priority: 0.7 })),
-      // { url: '/courses', changefreq: 'weekly', priority: 0.8 },
-    ]
-
-    // Create links array with all routes
-    const links = [
-      ...staticRoutes,
-      // Add blog categories
-      ...categories.map((category) => ({
-        url: `/blog/category/${category.slug}`,
-        changefreq: 'weekly',
-        priority: 0.6,
-      })),
-      // Add blog posts
-      ...posts.map((post) => ({
-        url: `/blog/${post.slug}`,
-        changefreq: 'weekly',
-        priority: 0.7,
-        lastmod: post.updated_at || post.published_at,
-      })),
-      // Add courses
-      // ...courses.map(course => ({
-      //   url: `/courses/${course.slug}`,
-      //   changefreq: 'weekly',
-      //   priority: 0.7,
-      //   lastmod: course.updated_at || course.created_at
-      // }))
-    ]
-
-    // Create a stream to write to
-    const stream = new SitemapStream({ hostname: 'https://edrisranjbar.ir' })
-
-    // Return a promise that resolves with your XML string
-    const sitemap = await streamToPromise(Readable.from(links).pipe(stream))
-
-    // Write the XML to public directory
-    fs.writeFileSync('./public/sitemap.xml', sitemap.toString())
-
-    console.log('Sitemap generated successfully ✅')
-  } catch (error) {
-    console.error('Error generating sitemap:', error)
-  }
+  const api = configuredApi()
+  const posts = await collectPostEntries(async page => {
+    const response = await axios.get(`${api}/posts`, { params: { page }, timeout: 15000 })
+    return response.data
+  })
+  // The app does not expose a /blog/category/:slug route. Do not list those URLs.
+  const entries = [...staticPaths.map(url => ({ url })), ...posts]
+  const xml = await streamToPromise(Readable.from(entries).pipe(new SitemapStream({
+    hostname: 'https://edrisranjbar.ir',
+    xmlns: { news: false, xhtml: false, image: false, video: false },
+  })))
+  const target = new URL('public/sitemap.xml', root)
+  const temp = new URL(`public/.sitemap-${process.pid}.tmp`, root)
+  writeFileSync(temp, xml)
+  renameSync(temp, target)
+  console.log(`Sitemap generated: ${posts.length} public posts, ${entries.length} total URLs`)
 }
 
-// Run the function
-generateSitemap()
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  generateSitemap().catch(error => {
+    console.error('Sitemap was not replaced:', error.message)
+    process.exitCode = 1
+  })
+}
