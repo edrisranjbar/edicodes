@@ -83,6 +83,8 @@ Route::prefix('admin')->middleware(['auth:sanctum'])->group(function () {
 
     // Admin Analytics
     Route::get('/analytics', [PageViewController::class, 'getAnalytics']);
+    Route::get('/analytics/search-console', \App\Http\Controllers\Api\SearchConsoleController::class)
+        ->middleware('throttle:20,1');
     Route::get('/posts/{postId}/analytics', [PageViewController::class, 'getPostAnalytics']);
 
     // Admin File Uploads

@@ -4,6 +4,7 @@ import NotFound from '@/views/NotFound.vue'
 import DonationSuccess from '@/views/DonationSuccess.vue'
 import Contact from '@/views/Contact.vue'
 import { searchMeta } from '@/utils/searchMeta'
+import analyticsService from '@/services/analyticsService'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -207,8 +208,11 @@ router.beforeEach((to, from, next) => {
   }
 })
 
+analyticsService.installOutboundTracking()
+
 router.afterEach((to, from, failure) => {
   if (failure) return
+  analyticsService.trackNavigation(to, from)
   const noindex = to.matched.some(record => record.name === 'admin') ||
     ['admin-login', 'donation-success', 'not-found'].includes(to.name)
   const blog = to.name === 'blog'

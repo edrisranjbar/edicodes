@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Admin;
 use App\Models\PageView;
 use App\Models\Post;
+use App\Services\AnalyticsReach;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +22,11 @@ class PageViewController extends Controller
      */
     public function recordPostView(Request $request, $postId)
     {
-        $post = Post::findOrFail($postId);
+        if (! config('traffic_analytics.legacy_collection_enabled') || AnalyticsEventController::shouldSkip($request)) {
+            return response()->json(['success' => true]);
+        }
+
+        $post = Post::published()->findOrFail($postId);
         $post->recordView($request);
         
         return response()->json(['success' => true]);
@@ -40,7 +46,10 @@ class PageViewController extends Controller
             return response()->json(['error' => 'Path is required'], 400);
         }
         
-        PageView::createGenericPageView($path, $request);
+        if (config('traffic_analytics.legacy_collection_enabled')
+            && in_array($path, ['/', '/blog'], true) && ! AnalyticsEventController::shouldSkip($request)) {
+            PageView::createGenericPageView($path, $request);
+        }
         
         return response()->json(['success' => true]);
     }
@@ -51,8 +60,10 @@ class PageViewController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
-    public function getAnalytics(Request $request)
+    public function getAnalytics(Request $request, AnalyticsReach $reach)
     {
+        abort_unless($request->user() instanceof Admin && $request->user()->is_active, 403);
+
         $period = $request->input('period', 'week');
         $startDate = null;
         $endDate = Carbon::now();
@@ -144,6 +155,7 @@ class PageViewController extends Controller
                 ];
             }),
             'topPages' => $topPages,
+            'reach' => $reach->summarize($startDate, $endDate),
             'period' => [
                 'start' => $startDate->toDateString(),
                 'end' => $endDate->toDateString(),
