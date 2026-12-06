@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
-      <div class="flex space-x-2 space-x-reverse">
+      <div class="flex flex-wrap gap-2">
         <button
           type="button"
           @click="router.push('/admin/posts')"
@@ -19,6 +19,13 @@
           <font-awesome-icon v-else icon="save" class="ml-1" />
           {{ isSaving ? 'در حال ذخیره...' : 'ذخیره مطلب' }}
         </button>
+        <button
+          type="button"
+          class="px-3 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-colors duration-200 text-sm font-vazir"
+          @click="seoPanel?.show()"
+        >
+          تحلیل سئو
+        </button>
       </div>
     </div>
 
@@ -29,7 +36,7 @@
 
     <!-- Blog post form -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- Main: title + body only -->
+      <!-- Main: title, article, and editorial checks -->
       <div class="lg:col-span-2 space-y-6">
         <div class="bg-black/50 rounded-lg border border-white/10 p-6">
           <label for="title" class="block text-white font-vazir mb-2">عنوان مطلب</label>
@@ -88,6 +95,7 @@
             placeholder="<article class=&quot;custom-post&quot;>&#10;  <style>&#10;    .custom-post { /* styles */ }&#10;  </style>&#10;  <h2>Title</h2>&#10;  <p>Content</p>&#10;</article>"
           />
         </div>
+        <PostSeoPanel ref="seoPanel" :post="post" :post-id="String(route.params.id ?? '')" />
       </div>
 
       <PostFormSidebar
@@ -107,6 +115,7 @@ import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import BlockEditor from '@/components/admin/BlockEditor.vue';
 import PostFormSidebar from '@/components/admin/posts/PostFormSidebar.vue';
+import PostSeoPanel from '@/components/admin/posts/PostSeoPanel.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -114,6 +123,7 @@ const error = ref('');
 const isSaving = ref(false);
 const categories = ref([]);
 const editorMode = ref('visual');
+const seoPanel = ref(null);
 const editorInstance = ref(0);
 /** Mount TipTap only after post HTML is loaded when editing — avoids empty→full setContent ProseMirror bugs */
 const blockEditorReady = ref(!route.params.id);
