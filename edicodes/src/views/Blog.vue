@@ -97,7 +97,6 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import PostCard from '@/components/PostCard.vue'
 import { publicHttp } from '@/services/publicRequests.js'
-import analyticsService from '@/services/analyticsService'
 
 const route = useRoute()
 const apiBase = import.meta.env.VITE_API_BASE_URL
@@ -182,7 +181,6 @@ const filterByCategory = loadPosts
 onMounted(() => {
   void fetchCategories()
   void loadPosts()
-  analyticsService.recordGenericPageView('/blog').catch(() => {})
 })
 onBeforeUnmount(() => {
   controller?.abort()

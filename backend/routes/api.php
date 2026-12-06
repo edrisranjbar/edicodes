@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\CommentController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\PageViewController;
+use App\Http\Controllers\Api\AnalyticsEventController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\CourseContentController;
 use App\Http\Controllers\Api\EnrollmentController;
@@ -93,7 +94,8 @@ Route::get('youtube/carousel', [YouTubeVideoController::class, 'index']);
 Route::post('/comments', [CommentController::class, 'store'])->middleware('throttle:3,5');
 Route::get('/posts/{post}/comments', [CommentController::class, 'postComments']);
 
-// Record a page view (for manual tracking if needed)
+// First-party browser events; keep legacy endpoints for older cached frontends.
+Route::post('/analytics/events', [AnalyticsEventController::class, 'store'])->middleware('throttle:120,1');
 Route::post('/posts/{postId}/view', [PageViewController::class, 'recordPostView']);
 Route::post('/page-view', [PageViewController::class, 'recordGenericPageView']);
 

@@ -120,7 +120,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import axios from 'axios';
+import analyticsService from '@/services/analyticsService';
 import { publicHttp } from '@/services/publicRequests.js';
 import CommentSection from '../components/CommentSection.vue';
 import { searchMeta } from '../utils/searchMeta';
@@ -191,7 +191,7 @@ const fetchPost = async (slug) => {
       post.value = response.data.data;
 
       updateSeoMeta(post.value);
-      void recordPageView(post.value.id);
+      analyticsService.recordPostView(Number(post.value.id), route.path);
     } else {
       error.value = 'خطا در دریافت اطلاعات';
       loading.value = false;
@@ -213,15 +213,6 @@ const fetchPost = async (slug) => {
 
     error.value = 'دریافت مطلب ممکن نشد. اتصال را بررسی کنید و دوباره تلاش کنید.';
     loading.value = false;
-  }
-};
-
-// Record page view
-const recordPageView = async (postId) => {
-  try {
-    await axios.post(`${import.meta.env.VITE_API_BASE_URL}/posts/${postId}/view`, null, { timeout: 4000 });
-  } catch (err) {
-    console.error('Error recording page view:', err);
   }
 };
 

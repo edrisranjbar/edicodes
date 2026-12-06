@@ -3,11 +3,13 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\PageViewController;
+use App\Models\Admin;
 use App\Models\Post;
 use App\Models\PageView;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class DashboardAnalyticsTest extends TestCase
@@ -50,7 +52,8 @@ class DashboardAnalyticsTest extends TestCase
         $this->assertSame(4, $post->unique_visitors_count);
 
         $request = Request::create('/', 'GET', ['period' => 'today']);
-        $analytics = app(PageViewController::class)->getAnalytics($request)->getData(true);
+        Sanctum::actingAs(new Admin(['is_active' => true]));
+        $analytics = $this->getJson('/api/admin/analytics?period=today')->assertOk()->json();
         $this->assertSame(10, $analytics['totalViews']);
         $this->assertSame(4, $analytics['uniqueVisitors']);
         $this->assertSame(4, $analytics['dailyViews'][0]['unique_visitors']);
@@ -90,7 +93,8 @@ class DashboardAnalyticsTest extends TestCase
             }
             $dashboard = app(DashboardController::class)->index()->getData(true);
             $this->assertSame(4, $dashboard['recentPosts'][0]['page_views_count']);
-            $data = app(PageViewController::class)->getAnalytics(Request::create('/', 'GET', ['period'=>'week']))->getData(true);
+            Sanctum::actingAs(new Admin(['is_active' => true]));
+            $data = $this->getJson('/api/admin/analytics?period=week')->assertOk()->json();
             $this->assertSame('2026-09-02', $data['period']['start']);
             $this->assertSame(3, $data['totalViews']);
             $this->assertSame(2, $data['uniqueVisitors']);
