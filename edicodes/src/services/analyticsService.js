@@ -10,7 +10,7 @@ const analyticsService = {
    * @returns {Promise} - API response
    */
   recordPostView(postId) {
-    return axios.post(`${import.meta.env.VITE_API_BASE_URL}/posts/${postId}/view`);
+    return axios.post(`${import.meta.env.VITE_API_BASE_URL}/posts/${postId}/view`, null, { timeout: 4000 });
   },
 
   /**
@@ -19,7 +19,7 @@ const analyticsService = {
    * @returns {Promise} - API response
    */
   recordGenericPageView(path) {
-    return axios.post(`${import.meta.env.VITE_API_BASE_URL}/page-view`, { path });
+    return axios.post(`${import.meta.env.VITE_API_BASE_URL}/page-view`, { path }, { timeout: 4000 });
   }
 };
 

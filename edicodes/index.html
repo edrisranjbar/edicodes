@@ -44,35 +44,44 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#111827" />
+    <style>
+      #startup-error { position: fixed; z-index: 10000; inset: auto 1rem 1rem; margin-inline: auto; padding: 1.25rem; max-width: 32rem; border: 1px solid #93c5fd; border-radius: .75rem; background: #111827; color: white; font: 1rem/2 system-ui; text-align: center; }
+      #startup-error a, #startup-error button { color: #bfdbfe; background: transparent; padding: .3rem .6rem; }
+    </style>
     <script>
-      !(function (e, t, n) {
-        ;(e.yektanetAnalyticsObject = n),
-          (e[n] =
-            e[n] ||
-            function () {
-              e[n].q.push(arguments)
-            }),
-          (e[n].q = e[n].q || [])
-        var a = t.getElementsByTagName('head')[0],
-          r = new Date(),
-          c =
-            'https://cdn.yektanet.com/superscript/0IREgCuN/native-edrisranjbar.ir-46974/yn_pub.js?v=' +
-            r.getFullYear().toString() +
-            '0' +
-            r.getMonth() +
-            '0' +
-            r.getDate() +
-            '0' +
-            r.getHours(),
-          s = t.createElement('link')
-        ;(s.rel = 'preload'), (s.as = 'script'), (s.href = c), a.appendChild(s)
-        var l = t.createElement('script')
-        ;(l.async = !0), (l.src = c), a.appendChild(l)
-      })(window, document, 'yektanet')
+      // Analytics is optional. Do not preload it or start competing with the page's assets.
+      window.addEventListener('load', function () {
+        const loadAnalytics = function () {
+          window.yektanetAnalyticsObject = 'yektanet'
+          window.yektanet = window.yektanet || function () {
+            ;(window.yektanet.q = window.yektanet.q || []).push(arguments)
+          }
+          window.yektanet.q = window.yektanet.q || []
+          const script = document.createElement('script')
+          script.async = true
+          const d = new Date()
+          const version = [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours()].join('-')
+          script.src = 'https://cdn.yektanet.com/superscript/0IREgCuN/native-edrisranjbar.ir-46974/yn_pub.js?v=' + version
+          document.head.appendChild(script)
+        }
+        if ('requestIdleCallback' in window) window.requestIdleCallback(loadAnalytics, { timeout: 5000 })
+        else window.setTimeout(loadAnalytics, 1500)
+      }, { once: true })
     </script>
   </head>
   <body>
     <div id="app"></div>
+    <section id="startup-error" role="alert" dir="rtl" hidden>
+      <p>بارگذاری صفحه بیشتر از حد معمول طول کشید. اتصال اینترنت را بررسی کنید.</p>
+      <button id="startup-retry" type="button">بارگذاری دوباره صفحه</button>
+    </section>
+    <noscript><p dir="rtl">برای استفاده از سایت، جاوااسکریپت مرورگر را فعال کنید.</p></noscript>
+    <script>
+      window.edicodesStartupTimer = window.setTimeout(function () {
+        document.getElementById('startup-error').hidden = false
+      }, 12000)
+      document.getElementById('startup-retry').addEventListener('click', function () { window.location.reload() })
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

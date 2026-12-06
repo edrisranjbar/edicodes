@@ -12,9 +12,8 @@
           <font-awesome-icon icon="exclamation-circle" class="text-2xl text-red-500" />
         </div>
         <h2 class="text-2xl font-bold mb-4 font-vazir">خطایی رخ داد</h2>
-        <p class="text-white/70 mb-6 font-vazir">
-          متاسفانه در بارگذاری مطلب مشکلی پیش آمد. لطفا دوباره تلاش کنید.
-        </p>
+        <p role="alert" class="text-white/70 mb-6 font-vazir">{{ error }}</p>
+        <button type="button" class="px-6 py-3 text-primary" @click="fetchPost(route.params.slug)">تلاش دوباره</button>
         <router-link to="/blog" class="inline-block px-6 py-3 bg-primary/10 text-primary hover:bg-primary/20 rounded-lg transition-colors duration-300 font-vazir">
           بازگشت به وبلاگ
         </router-link>
@@ -112,16 +111,17 @@
         </footer>
 
         <!-- Comments Section -->
-        <CommentSection v-if="post.id" :post-id="post.id" />
+        <CommentSection v-if="post.id" :key="post.id" :post-id="post.id" />
       </article>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
+import { publicHttp } from '@/services/publicRequests.js';
 import CommentSection from '../components/CommentSection.vue';
 import { searchMeta } from '../utils/searchMeta';
 
@@ -166,15 +166,22 @@ const formatDate = (dateString) => {
 };
 
 let postRequest = 0;
+let articleRequest;
+onBeforeUnmount(() => {
+  postRequest++;
+  articleRequest?.abort();
+});
 const fetchPost = async (slug) => {
+  articleRequest?.abort();
+  articleRequest = new AbortController();
+  const { signal } = articleRequest;
   const request = ++postRequest;
   const isCurrent = () => request === postRequest && route.name === 'post' && route.params.slug === slug;
   try {
     loading.value = true;
     error.value = null;
 
-    console.log('Fetching post with slug:', slug);
-    const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/posts/slug/${encodeURIComponent(slug)}`);
+    const response = await publicHttp.get(`${import.meta.env.VITE_API_BASE_URL}/posts/slug/${encodeURIComponent(slug)}`, { signal });
 
     if (!isCurrent()) return;
 
@@ -182,7 +189,6 @@ const fetchPost = async (slug) => {
     if (response.data && response.data.data) {
       // Extract the post data from the nested data property
       post.value = response.data.data;
-      console.log('Post data:', post.value);
 
       updateSeoMeta(post.value);
       void recordPageView(post.value.id);
@@ -205,7 +211,7 @@ const fetchPost = async (slug) => {
       return;
     }
 
-    error.value = err.message || 'خطا در دریافت اطلاعات';
+    error.value = 'دریافت مطلب ممکن نشد. اتصال را بررسی کنید و دوباره تلاش کنید.';
     loading.value = false;
   }
 };
@@ -213,7 +219,7 @@ const fetchPost = async (slug) => {
 // Record page view
 const recordPageView = async (postId) => {
   try {
-    await axios.post(`${import.meta.env.VITE_API_BASE_URL}/posts/${postId}/view`);
+    await axios.post(`${import.meta.env.VITE_API_BASE_URL}/posts/${postId}/view`, null, { timeout: 4000 });
   } catch (err) {
     console.error('Error recording page view:', err);
   }
