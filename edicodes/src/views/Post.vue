@@ -123,7 +123,7 @@ import { useRoute, useRouter } from 'vue-router';
 import analyticsService from '@/services/analyticsService';
 import { publicHttp } from '@/services/publicRequests.js';
 import CommentSection from '../components/CommentSection.vue';
-import { searchMeta } from '../utils/searchMeta';
+import { resolvePostMetadata, searchMeta } from '../utils/searchMeta';
 
 const route = useRoute();
 const router = useRouter();
@@ -149,12 +149,8 @@ const handleImageError = () => {
 };
 
 const updateSeoMeta = (postData) => {
-  searchMeta({
-    path: route.path,
-    title: `${postData.meta_title || postData.title} | ادیکدز`,
-    description: postData.meta_description || postData.summary || undefined,
-    type: 'article',
-  });
+  const { title, description } = resolvePostMetadata(postData);
+  searchMeta({ path: route.path, title, description, type: 'article' });
 };
 
 const formatDate = (dateString) => {

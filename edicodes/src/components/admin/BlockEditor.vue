@@ -3,6 +3,39 @@
     <div class="p-4 sm:p-6 relative">
       <EditorContent :editor="editor" class="tiptap font-vazir" />
 
+      <section
+        v-if="selectedImage"
+        aria-label="متن جایگزین تصویر انتخاب‌شده"
+        dir="rtl"
+        class="my-4 space-y-3 rounded-lg border border-white/10 bg-black/30 p-3 font-vazir text-sm text-white sm:p-4"
+      >
+        <label for="post-image-alt" class="block font-bold">متن جایگزین تصویر</label>
+        <input
+          id="post-image-alt"
+          v-model="imageAlt"
+          :disabled="imageDecorative"
+          aria-describedby="post-image-alt-help"
+          type="text"
+          dir="auto"
+          class="w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-white outline-none focus:border-primary disabled:opacity-50"
+        />
+        <p id="post-image-alt-help" class="text-xs leading-6 text-white/70">
+          اگر تصویر اطلاعاتی دارد، همان اطلاعات را کوتاه بنویسید.
+        </p>
+        <label class="flex items-start gap-2">
+          <input v-model="imageDecorative" type="checkbox" class="mt-1 accent-primary" />
+          تصویر فقط تزئینی است
+        </label>
+        <button
+          type="button"
+          class="rounded-md bg-white/10 px-3 py-2 hover:bg-white/20 disabled:opacity-50"
+          :disabled="!imageDecorative && !imageAlt.trim()"
+          @click="applyImageDescription"
+        >
+          اعمال روی تصویر
+        </button>
+      </section>
+
       <BubbleMenu
         v-if="editor"
         :editor="editor"
@@ -121,6 +154,41 @@ const emit = defineEmits(['update:modelValue'])
 const editor = ref(null)
 const fileInput = ref(null)
 const isUploadingImage = ref(false)
+const selectedImage = ref(false)
+const imageAlt = ref('')
+const imageDecorative = ref(false)
+
+const AccessibleImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      decorative: {
+        default: false,
+        parseHTML: (element) => ['presentation', 'none'].includes(element.getAttribute('role')?.trim().toLowerCase()),
+        renderHTML: ({ decorative }) => decorative ? { role: 'presentation' } : {},
+      },
+    }
+  },
+})
+
+function syncImageSelection(ed) {
+  const node = ed.state.selection.node
+  selectedImage.value = node?.type.name === 'image'
+  imageAlt.value = selectedImage.value ? node.attrs.alt ?? '' : ''
+  imageDecorative.value = selectedImage.value && node.attrs.decorative === true
+}
+
+function applyImageDescription() {
+  const ed = editor.value
+  if (ed?.state.selection.node?.type.name !== 'image') return
+  const alt = imageAlt.value.trim()
+  if (!imageDecorative.value && !alt) return
+  ed.commands.updateAttributes('image', {
+    alt: imageDecorative.value ? '' : alt,
+    decorative: imageDecorative.value,
+  })
+  syncImageSelection(ed)
+}
 
 const bubbleMenuOptions = {
   placement: 'top',
@@ -169,7 +237,7 @@ onMounted(() => {
         }
       }),
       // BubbleMenu / FloatingMenu Vue components call editor.registerPlugin() — do not add duplicate extensions.
-      Image.configure({ inline: false }),
+      AccessibleImage.configure({ inline: false }),
       Placeholder.configure({
         placeholder:
           'برای نوشتن اینجا کلیک کنید… در خط خالی، دکمه‌های کنار خط برای افزودن بلوک؛ با انتخاب متن، ابزار قالب‌بندی ظاهر می‌شود.',
@@ -190,6 +258,7 @@ onMounted(() => {
         class: 'prose prose-invert max-w-none min-h-[18rem] focus:outline-none'
       }
     },
+    onSelectionUpdate: ({ editor: ed }) => syncImageSelection(ed),
     onUpdate: ({ editor: ed }) => {
       const html = ed.getHTML()
       const escaped = escapeHtmlInsideCodeBlocks(html)
