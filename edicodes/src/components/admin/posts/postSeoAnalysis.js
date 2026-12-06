@@ -1,9 +1,12 @@
+import { parseFragment } from 'parse5'
+import { resolvePostMetadata } from '../../../utils/searchMeta.js'
+
 export const SITE_ORIGIN = 'https://edrisranjbar.ir'
-const SITE_BRAND = 'ادیکدز'
 const BLOCKS = new Set([
-  'ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'BR', 'DIV', 'FIGCAPTION', 'FIGURE', 'H1', 'H2',
-  'H3', 'H4', 'H5', 'H6', 'HR', 'LI', 'MAIN', 'OL', 'P', 'PRE', 'SECTION', 'TABLE', 'TD', 'TH', 'UL',
+  'address', 'article', 'aside', 'blockquote', 'br', 'div', 'figcaption', 'figure', 'h1', 'h2',
+  'h3', 'h4', 'h5', 'h6', 'hr', 'li', 'main', 'ol', 'p', 'pre', 'section', 'table', 'td', 'th', 'ul',
 ])
+const SKIP_NODES = new Set(['script', 'style', 'noscript', 'template', 'iframe', 'svg'])
 const clean = (value) => String(value ?? '').replace(/\s+/gu, ' ').trim()
 
 export function normalizePersian(value) {
@@ -21,36 +24,74 @@ function includesPhrase(text, normalizedPhrase) {
   return ` ${normalizePersian(text)} `.includes(` ${normalizedPhrase} `)
 }
 
-function textWithSpaces(node) {
-  if (node.nodeType === 3) return node.nodeValue
-  const content = [...node.childNodes].map(textWithSpaces).join('')
-  return BLOCKS.has(node.nodeName) ? ` ${content} ` : content
+function attr(node, name) {
+  return node.attrs?.find((item) => item.name === name && !item.namespace)?.value
 }
 
-// An inert template never mounts draft HTML in the page or executes it.
-export function readArticleFacts(html, doc = globalThis.document) {
-  if (!doc?.createElement) return {}
-  const template = doc.createElement('template')
-  template.innerHTML = String(html ?? '')
-  const root = template.content
-  root
-    .querySelectorAll('script, style, noscript, template, iframe, svg, [hidden], [aria-hidden="true"]')
-    .forEach((node) => node.remove())
-  const paragraphs = [...root.querySelectorAll('p')]
-    .map((node) => clean(textWithSpaces(node)))
-    .filter((text) => normalizePersian(text).length > 0)
+function skipped(node) {
+  return SKIP_NODES.has(node.tagName) || attr(node, 'hidden') !== undefined ||
+    attr(node, 'aria-hidden')?.toLowerCase() === 'true'
+}
 
-  return {
-    text: clean(textWithSpaces(root)),
-    intro: paragraphs[0] ?? '',
-    longestParagraph: paragraphs.reduce((longest, text) => Math.max(longest, wordCount(text)), 0),
-    headings: [...root.querySelectorAll('h1,h2,h3,h4,h5,h6')]
-      .filter((node) => clean(node.textContent))
-      .map((node) => Number(node.nodeName[1])),
-    links: [...root.querySelectorAll('a[href]')].map((node) => node.getAttribute('href')),
-    missingImageAlt: [...root.querySelectorAll('img')].filter((node) => !node.hasAttribute('alt'))
-      .length,
+function* visibleNodes(root) {
+  const stack = [{ node: root, closing: false }]
+  while (stack.length) {
+    const { node, closing } = stack.pop()
+    if (!closing && skipped(node)) continue
+    yield { node, closing }
+    if (closing) continue
+    if (BLOCKS.has(node.tagName)) stack.push({ node, closing: true })
+    const children = node.childNodes ?? []
+    for (let index = children.length - 1; index >= 0; index -= 1) {
+      stack.push({ node: children[index], closing: false })
+    }
   }
+}
+
+function textWithSpaces(root) {
+  const chunks = []
+  for (const { node } of visibleNodes(root)) {
+    if (node.nodeName === '#text') chunks.push(node.value)
+    else if (BLOCKS.has(node.tagName)) chunks.push(' ')
+  }
+  return clean(chunks.join(''))
+}
+
+function needsImageAlt(node) {
+  const alt = attr(node, 'alt')
+  const role = attr(node, 'role')?.trim().toLowerCase()
+  if (alt === '' && (role === 'presentation' || role === 'none')) return false
+  return !clean(alt) || role === 'presentation' || role === 'none'
+}
+
+// parse5 produces plain data. Draft markup never passes through a browser DOM sink.
+export function readArticleFacts(html) {
+  const root = parseFragment(String(html ?? ''), { scriptingEnabled: false })
+  const headings = []
+  const links = []
+  let intro = ''
+  let longestParagraph = 0
+  let missingImageAlt = 0
+
+  for (const { node, closing } of visibleNodes(root)) {
+    if (closing) continue
+    const tag = node.tagName
+    if (tag === 'p') {
+      const text = textWithSpaces(node)
+      const words = wordCount(text)
+      if (!words) continue
+      intro ||= text
+      longestParagraph = Math.max(longestParagraph, words)
+    } else if (tag && /^h[1-6]$/u.test(tag) && textWithSpaces(node)) {
+      headings.push(Number(tag[1]))
+    } else if (tag === 'a') {
+      const href = attr(node, 'href')
+      if (href !== undefined) links.push(href)
+    } else if (tag === 'img' && needsImageAlt(node)) {
+      missingImageAlt += 1
+    }
+  }
+  return { text: textWithSpaces(root), intro, longestParagraph, headings, links, missingImageAlt }
 }
 
 function wordCount(value) {
@@ -104,19 +145,17 @@ function linksByType(links, path, origin) {
 }
 
 export function analyzePostSeo(post = {}, facts = {}, keyphrase = '', origin = SITE_ORIGIN) {
-  const title = clean(post.title)
-  const explicitTitle = clean(post.meta_title)
-  const explicitDescription = clean(post.meta_description)
-  const displayTitle = explicitTitle || title
-  const description = explicitDescription || clean(post.summary)
-  const snippetTitle = displayTitle ? `${displayTitle} | ${SITE_BRAND}` : ''
+  const metadata = resolvePostMetadata(post)
+  const { displayTitle, description, title: snippetTitle, descriptionSource } = metadata
   const bodyWords = wordCount(facts.text)
   const slug = String(post.slug ?? '').trim()
   const path = slugPath(slug)
+  const validSlug = usableSlug(slug)
+  const prefersHyphens = validSlug && decodeURIComponent(slug).includes('_')
   const phrase = normalizePersian(keyphrase)
   const { internalPosts, externalLinks } = linksByType(facts.links ?? [], path, origin)
-  const titleLength = [...snippetTitle].length
-  const descriptionLength = [...description].length
+  const titleLength = displayTitle ? [...snippetTitle].length : 0
+  const descriptionLength = descriptionSource === 'site' ? 0 : [...description].length
   const headings = facts.headings ?? []
   const invalidHeadings = headings.includes(1) ||
     headings.some((level, index) => level > (headings[index - 1] ?? 1) + 1)
@@ -133,18 +172,20 @@ export function analyzePostSeo(post = {}, facts = {}, keyphrase = '', origin = S
   )
   check(
     'description',
-    !description ? 'missing' : descriptionLength < 70 || descriptionLength > 160 ? 'review' : 'good',
+    descriptionSource === 'site' ? 'missing' : descriptionLength < 70 || descriptionLength > 160 ? 'review' : 'good',
     'توضیحات متا',
-    description
-      ? `${descriptionLength} نویسه${explicitDescription ? ' از توضیحات متا' : ' از خلاصهٔ مطلب'}؛ ۷۰ تا ۱۶۰ نویسه فقط یک راهنمای ویرایش است.`
+    descriptionSource !== 'site'
+      ? `${descriptionLength} نویسه${descriptionSource === 'meta' ? ' از توضیحات متا' : ' از خلاصهٔ مطلب'}؛ ۷۰ تا ۱۶۰ نویسه فقط یک راهنمای ویرایش است.`
       : 'در یکی دو جمله بگویید خواننده دقیقاً چه چیزی از مطلب می‌گیرد.',
   )
   check(
     'slug',
-    usableSlug(slug) ? 'good' : 'missing',
+    !validSlug ? 'missing' : prefersHyphens ? 'review' : 'good',
     'نامک و نشانی مطلب',
-    usableSlug(slug)
-      ? 'نامک معتبر به نظر می‌رسد؛ بهتر است کوتاه و مرتبط بماند.'
+    validSlug
+      ? prefersHyphens
+        ? 'زیرخط در نامک پذیرفته می‌شود، اما برای مطلب جدید خط تیره را به زیرخط ترجیح دهید. نشانی مطالب منتشرشده را بدون ریدایرکت عوض نکنید.'
+        : 'نامک معتبر به نظر می‌رسد؛ بهتر است کوتاه و مرتبط بماند.'
       : 'نامکی با حروف یا اعداد و خط تیره بنویسید؛ فاصله و اسلش نگذارید.',
   )
   check(
@@ -194,14 +235,14 @@ export function analyzePostSeo(post = {}, facts = {}, keyphrase = '', origin = S
     facts.missingImageAlt > 0 ? 'review' : clean(post.image) ? 'good' : 'optional',
     'تصویر شاخص و متن جایگزین',
     facts.missingImageAlt > 0
-      ? `${facts.missingImageAlt} تصویر بدنه ویژگی alt ندارد. برای تصویر اطلاعاتی توضیح و برای تصویر صرفاً تزئینی alt خالی بگذارید.`
+      ? `${facts.missingImageAlt} تصویر بدنه متن جایگزین مناسب ندارد. برای تصویر اطلاعاتی متن بنویسید یا در ویرایشگر تصویر را صریحاً تزئینی علامت بزنید.`
       : clean(post.image) ? 'تصویر شاخص تنظیم شده است.' : 'اگر به فهم موضوع کمک می‌کند، یک تصویر شاخص انتخاب کنید.',
   )
 
   if (phrase) {
     const targets = [
       ['phrase-title', 'عنوان جست‌وجو', displayTitle],
-      ['phrase-description', 'توضیح نتیجهٔ جست‌وجو', description],
+      ['phrase-description', 'توضیح نتیجهٔ جست‌وجو', descriptionSource === 'site' ? '' : description],
       ['phrase-intro', 'مقدمه', facts.intro],
     ]
     for (const [id, label, text] of targets) {

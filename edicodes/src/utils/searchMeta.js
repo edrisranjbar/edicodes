@@ -3,6 +3,20 @@ const siteTitle = 'ادریس رنجبر | توسعه‌دهنده بک‌اند
 const siteDescription = 'توسعه‌دهنده بک‌اند و هم‌بنیان‌گذار آی‌تدبیر؛ متخصص لاراول، جنگو و توسعه API.'
 const defaultImage = origin + '/images/og-image.jpg'
 
+const editorialMetaText = (value) => String(value ?? '').replace(/\s+/gu, ' ').trim()
+
+export function resolvePostMetadata(post = {}) {
+  const displayTitle = editorialMetaText(post.meta_title) || editorialMetaText(post.title)
+  const meta = editorialMetaText(post.meta_description)
+  const summary = editorialMetaText(post.summary)
+  return {
+    displayTitle,
+    title: displayTitle ? `${displayTitle} | ادیکدز` : siteTitle,
+    description: meta || summary || siteDescription,
+    descriptionSource: meta ? 'meta' : summary ? 'summary' : 'site',
+  }
+}
+
 function setMeta(attribute, key, content) {
   let tag = document.head.querySelector(`meta[${attribute}="${key}"]`)
   if (!tag) {
