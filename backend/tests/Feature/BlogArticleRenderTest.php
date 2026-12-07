@@ -28,7 +28,7 @@ class BlogArticleRenderTest extends TestCase
         parent::tearDown();
     }
 
-    private function post(array $fields = []): Post
+    private function createArticlePost(array $fields = []): Post
     {
         return Post::create($fields + [
             'category_id' => Category::firstOrCreate(['slug' => 'test'], ['name' => 'Test'])->id,
@@ -44,7 +44,7 @@ class BlogArticleRenderTest extends TestCase
 
     public function test_first_response_contains_readable_article_metadata_and_compiled_app(): void
     {
-        $post = $this->post(['meta_title' => 'SEO title', 'meta_description' => 'SEO description']);
+        $post = $this->createArticlePost(['meta_title' => 'SEO title', 'meta_description' => 'SEO description']);
         $res = $this->get('/blog/lifeos-2?utm_source=ignored');
         $res->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8')
             ->assertSee('<title>SEO title | ادیکدز</title>', false)
@@ -62,10 +62,10 @@ class BlogArticleRenderTest extends TestCase
 
     public function test_drafts_future_and_missing_are_real_404s_without_content_in_html_or_api(): void
     {
-        $this->post(['slug' => 'draft-post', 'status' => 'draft', 'published' => true, 'content' => 'Hidden draft body']);
-        $this->post(['slug' => 'scheduled-post', 'status' => 'scheduled', 'published' => true, 'published_at' => now()->addHour(), 'content' => 'Hidden future body']);
-        $this->post(['slug' => 'future-published', 'published' => true, 'published_at' => now()->addHour(), 'content' => 'Hidden future body']);
-        $this->post(['slug' => 'unscheduled-post', 'status' => 'scheduled', 'published' => true, 'published_at' => null, 'content' => 'Hidden missing date']);
+        $this->createArticlePost(['slug' => 'draft-post', 'status' => 'draft', 'published' => true, 'content' => 'Hidden draft body']);
+        $this->createArticlePost(['slug' => 'scheduled-post', 'status' => 'scheduled', 'published' => true, 'published_at' => now()->addHour(), 'content' => 'Hidden future body']);
+        $this->createArticlePost(['slug' => 'future-published', 'published' => true, 'published_at' => now()->addHour(), 'content' => 'Hidden future body']);
+        $this->createArticlePost(['slug' => 'unscheduled-post', 'status' => 'scheduled', 'published' => true, 'published_at' => null, 'content' => 'Hidden missing date']);
         foreach (['draft-post', 'scheduled-post', 'future-published', 'unscheduled-post', 'does-not-exist'] as $slug) {
             $result = $this->get('/blog/'.$slug);
             $result->assertNotFound()
@@ -79,13 +79,13 @@ class BlogArticleRenderTest extends TestCase
 
     public function test_due_scheduled_post_is_readable_without_a_publish_worker(): void
     {
-        $this->post(['status' => 'scheduled']);
+        $this->createArticlePost(['status' => 'scheduled']);
         $this->get('/blog/lifeos-2')->assertOk()->assertSee('Full article');
     }
 
     public function test_first_response_removes_active_markup_and_keeps_safe_formatting(): void
     {
-        $this->post(['content' => '<p onclick="DISPLAY_BAD">Preserved body</p><script>JS_MUST_NOT_RENDER</script><iframe src="https://embed.test/"></iframe><style>CSS_MUST_NOT_RENDER</style><a href="javascript&#58;NOT_ALLOWED">bad link</a><a href="//external.test">protocol-relative</a><img src="/images/photo.png" onerror="IMG_EVENT" alt="Photo"><h1>Another heading</h1>']);
+        $this->createArticlePost(['content' => '<p onclick="DISPLAY_BAD">Preserved body</p><script>JS_MUST_NOT_RENDER</script><iframe src="https://embed.test/"></iframe><style>CSS_MUST_NOT_RENDER</style><a href="javascript&#58;NOT_ALLOWED">bad link</a><a href="//external.test">protocol-relative</a><img src="/images/photo.png" onerror="IMG_EVENT" alt="Photo"><h1>Another heading</h1>']);
         $result = $this->get('/blog/lifeos-2');
         $result->assertOk()->assertSee('<h2>Another heading</h2>', false)
             ->assertSee('<p>Preserved body</p>', false)
@@ -97,7 +97,7 @@ class BlogArticleRenderTest extends TestCase
 
     public function test_missing_shell_is_a_retryable_503_not_an_empty_200(): void
     {
-        $this->post();
+        $this->createArticlePost();
         file_put_contents($this->fixture, '<html>an incompatible frontend build</html>');
         $this->get('/blog/lifeos-2')->assertStatus(503)->assertHeader('Retry-After', '60');
     }
