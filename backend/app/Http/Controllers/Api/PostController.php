@@ -123,7 +123,7 @@ class PostController extends Controller
     public function findBySlug(Request $request, $slug)
     {
         $post = Post::where('slug', $slug)
-            ->published()
+            ->publiclyViewable()
             ->with('category')
             ->firstOrFail();
 
