@@ -10,7 +10,7 @@ markup and embeds are excluded from this fallback.
 
 ## Deploy in this order
 
-1. Deploy Laravel and build the frontend (`npm ci && npm run build` in `edicodes`).
+1. Ensure Laravel PHP has the DOM extension available. Deploy Laravel and build the frontend (`npm ci && npm run build` in `edicodes`).
    Make that release's complete `dist` available both to the frontend host and Laravel.
    If frontend and backend run on different machines, copy or mount that release's
    `dist/index.html` to a path Laravel can read. Keep these releases in sync when
