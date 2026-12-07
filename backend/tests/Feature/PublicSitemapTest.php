@@ -18,10 +18,10 @@ class PublicSitemapTest extends TestCase
     {
         $category = Category::create(['name' => 'Projects', 'slug' => 'projects']);
         for ($number = 1; $number <= 501; $number++) {
-            $this->post($category, 'article-'.$number);
+            $this->makePost($category, 'article-'.$number);
         }
-        $this->post($category, 'persian & new');
-        $this->post($category, '..');
+        $this->makePost($category, 'persian & new');
+        $this->makePost($category, '..');
 
         $urls = $this->urls($this->get('/api/sitemap.xml', ['Host' => 'wrong.example']));
 
@@ -45,11 +45,11 @@ class PublicSitemapTest extends TestCase
     {
         $this->travelTo(now()->startOfMinute());
         $category = Category::create(['name' => 'Projects', 'slug' => 'projects']);
-        $new = $this->post($category, 'new-release', ['status' => 'draft', 'published' => true]);
-        $this->post($category, 'next-scheduled', ['status' => 'scheduled', 'published' => true, 'published_at' => now()->addMinute()]);
-        $this->post($category, 'future-published', ['published' => true, 'published_at' => now()->addDay()]);
-        $this->post($category, 'undated-scheduled', ['status' => 'scheduled', 'published' => true, 'published_at' => null]);
-        $this->post($category, 'undated-published', ['published_at' => null]);
+        $new = $this->makePost($category, 'new-release', ['status' => 'draft', 'published' => true]);
+        $this->makePost($category, 'next-scheduled', ['status' => 'scheduled', 'published' => true, 'published_at' => now()->addMinute()]);
+        $this->makePost($category, 'future-published', ['published' => true, 'published_at' => now()->addDay()]);
+        $this->makePost($category, 'undated-scheduled', ['status' => 'scheduled', 'published' => true, 'published_at' => null]);
+        $this->makePost($category, 'undated-published', ['published_at' => null]);
 
         $initial = $this->urls($this->get('/api/sitemap.xml'));
         foreach (['new-release', 'next-scheduled', 'future-published', 'undated-scheduled'] as $slug) {
@@ -72,7 +72,7 @@ class PublicSitemapTest extends TestCase
         $this->assertNotContains(self::ORIGIN.'/blog/renamed-release', $this->urls($this->get('/api/sitemap.xml')));
     }
 
-    private function post(Category $category, string $slug, array $attributes = []): Post
+    private function makePost(Category $category, string $slug, array $attributes = []): Post
     {
         return Post::create(array_replace([
             'title' => 'Article',
