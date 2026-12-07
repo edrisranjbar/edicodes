@@ -38,3 +38,13 @@ The lessons contain 58 teaching sections, 42 feedback questions, seven live nume
 Validation: all 21 Node tests passed, all seven independent examples and seven notebooks executed, all seven optional library scripts parsed, all 45 contrast pairs passed, focused lint and the Vite production build passed. Scikit-Learn installation failed due to TLS/network errors; optional library scripts were not executed. Browser checks confirmed threshold zero-denominator handling, incorrect/correct feedback, 100% completion and note persistence after reload, hard/soft voting disagreement, local font styles and working native chapter links. Narrow viewport DOM checks found no document-width overflow; the browser viewport screenshot tool was inconsistent during mobile inspection, so a complete mobile visual sign-off is not claimed.
 
 Release uses the user-authorized push to `origin/master`. This repository has no configured deployment workflow; production availability must be verified separately from Git transport.
+
+## Complete 14-chapter ML track
+
+Chapters 8–14 add original Persian lessons, live calculations, independent Python
+examples and notebooks, optional Scikit-Learn/TensorFlow examples, and a capstone.
+The scope is the original EdiCodes 14-chapter plan, not all 19 chapters of the full
+[second edition](https://github.com/ageron/handson-ml2/blob/master/changes_in_2nd_edition.md).
+The separate 84-lesson discrete-math plan is not marked complete: seven of those
+lessons have full teaching content. The Vue site exports 60 pages after this change.
+Existing URLs and local progress keys are preserved.

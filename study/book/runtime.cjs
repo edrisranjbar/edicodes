@@ -10,7 +10,7 @@ function initializeBook(data){
  $('#book-note').value=state.note;$('#book-note').addEventListener('input',event=>{state.note=event.target.value;save()});
  $('#book-done').addEventListener('change',event=>{state.done=event.target.checked;progress()});
  $('#book-reset').addEventListener('click',()=>{if(!confirm('فقط یادداشت و پیشرفت همین فصل کتاب پاک شود؟'))return;state={answers:{},note:'',done:false};document.querySelectorAll('input[name^="book-q"]').forEach(input=>input.checked=false);document.querySelectorAll('.book-feedback').forEach(el=>{el.textContent=''});data.quiz.forEach((_,i)=>$('#book-feedback-'+i).textContent='');$('#book-note').value='';progress()});
- progress();initializeLab(data.lab);
+ progress();if(data.lab==='extension')initializeExperiment(data.id);else initializeLab(data.lab);
 }
 function initializeBookIndex(chapters){
  const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
@@ -19,9 +19,9 @@ function initializeBookIndex(chapters){
    if(finished)complete++;else if(next===null)next=chapter.id;
    const item=document.querySelector('[data-book-chapter="'+chapter.id+'"]');if(item)item.textContent=finished?'مطالعه کامل شده ✓':'درس آمادهٔ مطالعه است';
   }
-  document.querySelector('#book-overall').textContent=available?'فصل خوانده‌شده: '+fa(complete)+' از ۷ فصل آماده':'ذخیرهٔ مرورگر در دسترس نیست؛ درس‌ها قابل استفاده‌اند.';
-  document.querySelector('#book-overall-fill').style.width=complete/7*100+'%';
-  const link=document.querySelector('#book-continue');link.href='chapter-'+String(next||7).padStart(2,'0')+'/index.html';link.textContent=next?'ادامهٔ فصل '+fa(next)+' ←':'مرور فصل هفتم ←';
+  document.querySelector('#book-overall').textContent=available?'فصل خوانده‌شده: '+fa(complete)+' از '+fa(chapters.length)+' فصل آماده':'ذخیرهٔ مرورگر در دسترس نیست؛ درس‌ها قابل استفاده‌اند.';
+  document.querySelector('#book-overall-fill').style.width=complete/chapters.length*100+'%';
+  const link=document.querySelector('#book-continue');link.href='chapter-'+String(next||chapters.at(-1).id).padStart(2,'0')+'/index.html';link.textContent=next?'ادامهٔ فصل '+fa(next)+' ←':'مرور فصل پایانی ←';
  }update();window.addEventListener('pageshow',update);
 }
 module.exports={initializeBook,initializeBookIndex};

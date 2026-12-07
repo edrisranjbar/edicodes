@@ -5,6 +5,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const chapters=require('../book/chapters.cjs');
 const labs=require('../book/labs.cjs');
+const {calculateExperiment}=require('../book/extension-labs.cjs');
 const root=path.resolve(__dirname,'..');
 const html=id=>fs.readFileSync(path.join(root,'book',`chapter-${String(id).padStart(2,'0')}`,'index.html'),'utf8');
 function mount(id,storage=new Map(),blocked=false){
@@ -24,15 +25,15 @@ function mount(id,storage=new Map(),blocked=false){
  vm.createContext(context);vm.runInContext(source.match(/<script>([\s\S]*?)<\/script>/)[1],context);
  return {$:s=>select(s)[0],storage,context};
 }
-test('seven complete source-aligned chapters, original explanations and valid chapter links',()=>{
- assert.deepEqual(chapters.map(c=>c.id),[1,2,3,4,5,6,7]);
- assert.deepEqual(chapters.map(c=>c.pages[0]),[3,37,87,113,155,177,191]);
- assert.deepEqual(chapters.map(c=>c.pages[1]),[34,85,110,153,175,189,213]);
+test('all fourteen source-aligned chapters, original explanations and valid chapter links',()=>{
+ assert.deepEqual(chapters.map(c=>c.id),Array.from({length:14},(_,i)=>i+1));
+ assert.deepEqual(chapters.slice(0,7).map(c=>c.pages[0]),[3,37,87,113,155,177,191]);
+ assert.deepEqual(chapters.slice(0,7).map(c=>c.pages[1]),[34,85,110,153,175,189,213]);
  for(const c of chapters){
-  assert.ok(c.sections.length>=7);assert.equal(c.quiz.length,6);assert.ok(c.objectives.length>=3);
-  for(const section of c.sections){assert.ok(section.paragraphs.length>=2);assert.ok(section.ref)}
+  assert.ok(c.sections.length>=(c.id<=7?7:4));assert.equal(c.quiz.length,c.id<=7?6:3);assert.ok(c.objectives.length>=3);
+  for(const section of c.sections){assert.ok(section.paragraphs.length>=2);if(c.id<=7)assert.ok(section.ref)}
   const file=path.join(root,'book',`chapter-${String(c.id).padStart(2,'0')}`,'index.html'),s=html(c.id);
-  assert.match(s,/<html lang="fa" dir="rtl">/);assert.match(s,/صفحه‌های چاپی/);new vm.Script(s.match(/<script>([\s\S]*?)<\/script>/)[1]);
+  assert.match(s,/<html lang="fa" dir="rtl">/);assert.match(s,c.id<=7?/صفحه‌های چاپی/:/بر اساس عنوان و موضوع فصل/);new vm.Script(s.match(/<script>([\s\S]*?)<\/script>/)[1]);
   for(const [,href]of s.matchAll(/href="([^\"]+)"/g)){if(href.startsWith('data:'))continue;const bare=href.split(/[?#]/)[0];if(!bare){assert.ok(s.includes('id="'+href.slice(1)+'"'));continue}const target=path.resolve(path.dirname(file),bare);assert.ok(fs.existsSync(target),href);const hash=href.split('#')[1];if(hash)assert.ok(fs.readFileSync(target,'utf8').includes('id="'+hash+'"'))}
   const notebook=JSON.parse(fs.readFileSync(path.join(path.dirname(file),'resources','exercises.ipynb'),'utf8'));assert.equal(notebook.nbformat,4);assert.equal(notebook.cells.filter(c=>c.cell_type==='code').length,2);
  }
@@ -66,4 +67,22 @@ test('all chapters tolerate disabled storage and interactive controls update rea
  const gradient=mount(4);gradient.$('#rate').value='120';gradient.$('#rate').events.input();assert.match(gradient.$('#lab-result').textContent,/بیشتر/);
  const tree=mount(6);tree.$('#tree').value='3.5';tree.$('#tree').events.input();assert.match(tree.$('#lab-result').textContent,/هزینهٔ وزن‌دار ۰/);
  const voting=mount(7);voting.$('#oob-row').value='0';voting.$('#oob-row').events.input();assert.match(voting.$('#oob-result').textContent,/دیده شده/);voting.$('#oob-row').value='2';voting.$('#oob-row').events.input();assert.match(voting.$('#oob-result').textContent,/دیده نشده/);
+});
+
+test('new experiments produce verified results and react to slider input',()=>{
+ const values=(id,n)=>calculateExperiment(id,n).map(([,v])=>v);
+ assert.deepEqual(values(8,2),[90]);
+ assert.deepEqual(values(9,10),[2,2,20]);
+ assert.deepEqual(values(10,3),[-1,0]);
+ assert.deepEqual(values(11,4),[0.0625]);
+ assert.ok(Math.abs(values(12,10)[2]-0.64)<1e-10);
+ assert.deepEqual(values(13,5),[4,3,5]);
+ assert.deepEqual(values(14,2),[4]);
+ for(const c of chapters.slice(7)){
+  const ui=mount(c.id), control=ui.$('#book-experiment');
+  const previous=ui.$('#lab-result').textContent;
+  control.value=control.attrs.max;
+  control.events.input();
+  assert.notEqual(ui.$('#lab-result').textContent,previous);
+ }
 });
