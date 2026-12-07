@@ -8,8 +8,9 @@ export function readBlogSeed(document, slug) {
     const seed = JSON.parse(raw)
     if (seed?.slug !== slug) return null
     if (seed.post === null) return seed
-    return Number.isInteger(seed.post?.id) && typeof seed.post.content === 'string'
-      ? seed : null
+    const content = document.getElementById('edicodes-seeded-article-content')?.innerHTML
+    return Number.isInteger(seed.post?.id) && typeof content === 'string'
+      ? { ...seed, post: { ...seed.post, content } } : null
   } catch {
     return null
   }

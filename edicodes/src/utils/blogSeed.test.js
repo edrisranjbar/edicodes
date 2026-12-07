@@ -2,14 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readBlogSeed } from './blogSeed.js'
 
-function page(textContent) {
+function page(textContent, innerHTML = '<p>Hello</p>') {
   let script = { textContent, remove() { script = null } }
-  return { getElementById: () => script }
+  return { getElementById: (id) => id === 'edicodes-blog-seed' ? script : { innerHTML } }
 }
 
 test('reads only a matching public article and consumes the seed', () => {
   const post = { id: 1, content: '<p>Hello</p>' }
-  const doc = page(JSON.stringify({ slug: 'public-post', post }))
+  const doc = page(JSON.stringify({ slug: 'public-post', post: { id: 1 } }))
   assert.deepEqual(readBlogSeed(doc, 'public-post'), { slug: 'public-post', post })
   assert.equal(readBlogSeed(doc, 'public-post'), null)
 })

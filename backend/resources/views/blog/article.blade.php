@@ -6,7 +6,7 @@
             @if ($image)
                 <img src="{{ $image }}" alt="{{ $post->title }}" class="w-full h-auto rounded-lg mb-8">
             @endif
-            <div class="prose prose-invert prose-lg max-w-none blog-content">{!! $content !!}</div>
+            <div id="edicodes-seeded-article-content" class="prose prose-invert prose-lg max-w-none blog-content">{!! $content !!}</div>
         @else
             <h1 class="text-4xl font-bold my-6">مطلب مورد نظر پیدا نشد.</h1>
         @endif

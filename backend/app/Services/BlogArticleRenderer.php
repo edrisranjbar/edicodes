@@ -81,10 +81,9 @@ class BlogArticleRenderer
                 'image' => $image,
                 'published_at' => $post->published_at?->toISOString(),
                 'category' => $post->category?->only(['name', 'slug']),
-                'content' => $content,
             ] : null,
         ];
-        $json = json_encode($seed, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+        $json = json_encode($seed, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
         $body = '<div id="app">'.$page.'</div><script type="application/json" id="edicodes-blog-seed">'.$json.'</script>';
 
         return str_replace($mount, $body, substr($shell, 0, $start).$head.substr($shell, $end));
