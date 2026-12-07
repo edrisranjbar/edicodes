@@ -17,6 +17,7 @@ class CourseContent extends Model
         'content_format',
         'video_path',
         'video_url',
+        'video_embed_url',
         'video_duration',
         'is_free',
         'order',
@@ -30,7 +31,8 @@ class CourseContent extends Model
     ];
 
     protected $hidden = [
-        'type'
+        'type',
+        'video_embed_url',
     ];
 
     /**

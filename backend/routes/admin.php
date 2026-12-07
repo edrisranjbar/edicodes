@@ -48,7 +48,7 @@ Route::prefix('admin')->middleware(['auth:sanctum'])->group(function () {
     Route::delete('/courses/{course}', [CourseController::class, 'destroy']);
 
     // Admin Course Content Management
-    Route::get('/courses/{course}/contents', [\App\Http\Controllers\Api\CourseContentController::class, 'index']);
+    Route::get('/courses/{course}/contents', [\App\Http\Controllers\Api\CourseContentController::class, 'index'])->name('admin.course-contents.index');
     Route::post('/courses/{course}/contents', [\App\Http\Controllers\Api\CourseContentController::class, 'store']);
     Route::get('/courses/{course}/contents/{content}', [\App\Http\Controllers\Api\CourseContentController::class, 'show']);
     Route::put('/courses/{course}/contents/{content}', [\App\Http\Controllers\Api\CourseContentController::class, 'update']);

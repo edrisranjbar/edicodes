@@ -63,7 +63,48 @@ class CourseImportApiTest extends TestCase
         $this->postJson("/api/admin/courses/{$course->id}/contents", [
             'title' => 'Video', 'video' => UploadedFile::fake()->create('lesson.mp4', 10, 'video/mp4'),
         ])->assertCreated();
-        Storage::disk('public')->assertExists($course->contents()->first()->video_path);
+        $video = $course->contents()->firstOrFail();
+        Storage::disk('public')->assertExists($video->video_path);
+        $this->putJson("/api/admin/courses/{$course->id}/contents/{$video->id}", [
+            'title' => 'Renamed without re-uploading', 'content' => 'Lesson notes',
+        ])->assertOk()->assertJsonPath('data.video_path', $video->video_path);
+        Storage::disk('public')->assertExists($video->video_path);
+    }
+
+    public function test_embed_only_lessons_can_be_created_and_paid_embeds_are_not_public(): void
+    {
+        $course = $this->course();
+        $endpoint = "/api/admin/courses/{$course->id}/contents";
+        $url = 'https://www.youtube-nocookie.com/embed/gKfQaUen7tQ?start=95';
+        $id = $this->postJson($endpoint, [
+            'title' => 'Embed only', 'video_embed_url' => $url, 'is_free' => false,
+        ])->assertCreated()->assertJsonPath('data.video_embed_url', $url)->json('data.id');
+
+        $this->getJson($endpoint)->assertOk()->assertJsonPath('data.0.video_embed_url', $url);
+        $this->getJson($endpoint.'/'.$id)->assertOk()->assertJsonPath('data.video_embed_url', $url);
+        $this->getJson("/api/courses/{$course->id}/contents")
+            ->assertOk()->assertJsonMissingPath('data.0.video_embed_url');
+
+        $this->putJson($endpoint.'/'.$id, ['video_embed_url' => null])
+            ->assertUnprocessable()->assertJsonValidationErrors('content');
+        $this->putJson($endpoint.'/'.$id, [
+            'content' => 'Text lesson', 'video_embed_url' => null,
+        ])->assertOk()->assertJsonPath('data.video_embed_url', null);
+    }
+
+    public function test_free_aparat_embed_is_public_and_unapproved_sources_are_rejected(): void
+    {
+        $course = $this->course();
+        $endpoint = "/api/admin/courses/{$course->id}/contents";
+        $url = 'https://www.aparat.com/video/video/embed/videohash/hzhs404/vt/frame';
+        $this->postJson($endpoint, ['title' => 'Invalid', 'content' => 'Text',
+            'video_embed_url' => 'https://www.youtube-nocookie.com.example.org/embed/gKfQaUen7tQ'])
+            ->assertUnprocessable()->assertJsonValidationErrors('video_embed_url');
+
+        $this->postJson($endpoint, ['title' => 'Aparat', 'video_embed_url' => $url, 'is_free' => true])
+            ->assertCreated();
+        $this->getJson("/api/courses/{$course->id}/contents")
+            ->assertOk()->assertJsonPath('data.0.video_embed_url', $url);
     }
 
     public function test_normal_users_cannot_create_lessons(): void
