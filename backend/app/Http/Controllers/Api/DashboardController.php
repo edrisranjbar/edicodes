@@ -46,6 +46,10 @@ class DashboardController extends Controller
             ->take(3)
             ->get();
             
+        foreach ($recentPosts as $post) {
+            $post->setAttribute('effective_status', $post->effectivePublicationStatus());
+        }
+
         // Get top 5 most viewed posts
         $topViewedPosts = Post::select('posts.*')
             ->withCount('pageViews')

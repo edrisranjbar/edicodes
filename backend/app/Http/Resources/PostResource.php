@@ -16,19 +16,20 @@ class PostResource extends JsonResource
     public function toArray(Request $request): array
     {
         // Public visibility takes effect at the scheduled time, even before the scheduler updates the row.
-        $published = $this->resource->isPublished();
+        $status = $this->resource->effectivePublicationStatus();
 
         return [
             'id' => $this->id,
             'title' => $this->title,
             'slug' => $this->slug,
             'summary' => $this->summary,
-            'status' => $published ? 'published' : $this->status,
+            'status' => $status,
+            'stored_status' => $this->when($request->is('api/admin/posts/*'), $this->status),
             'meta_title' => $this->meta_title,
             'meta_description' => $this->meta_description,
             'content' => $this->content,
             'image' => $this->image,
-            'published' => $published,
+            'published' => $status === 'published',
             'published_at' => $this->published_at,
             'category' => new CategoryResource($this->whenLoaded('category')),
             'comments' => CommentResource::collection($this->whenLoaded('approvedComments')),

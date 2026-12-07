@@ -7,6 +7,7 @@ use App\Models\Post;
 use App\Models\Admin;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class ScheduledPostStatusTest extends TestCase
@@ -15,7 +16,7 @@ class ScheduledPostStatusTest extends TestCase
 
     public function test_public_and_admin_agree_when_schedule_is_due_before_the_scheduler_runs(): void
     {
-        $this->freezeTime();
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-07 09:00:00', 'Asia/Tehran'));
 
         $category = Category::create(['name' => 'News', 'slug' => 'news']);
         $create = fn (string $slug, string $status, $at) => Post::create([
@@ -51,17 +52,34 @@ class ScheduledPostStatusTest extends TestCase
 
         $this->getJson('/api/admin/posts/'.$due->id)->assertOk()
             ->assertJsonPath('data.status', 'published')
-            ->assertJsonPath('data.published', true);
+            ->assertJsonPath('data.published', true)
+            ->assertJsonPath('data.stored_status', 'scheduled');
         $this->getJson('/api/admin/posts/'.$future->id)->assertOk()
             ->assertJsonPath('data.status', 'scheduled')
             ->assertJsonPath('data.published', false);
 
-        // A read must not edit the schedule or replace the publishing job.
+        $dashboard = collect($this->getJson('/api/admin/dashboard')->assertOk()->json('recentPosts'))->keyBy('id');
+        $this->assertSame('published', $dashboard[$due->id]['effective_status']);
+        $this->assertSame('scheduled', $dashboard[$future->id]['effective_status']);
+        $this->assertSame('draft', $dashboard[$draft->id]['effective_status']);
+
+        config(['queue.default' => 'database']);
+        Queue::fake();
+        $originalTime = $due->getRawOriginal('published_at');
+        $this->putJson('/api/admin/posts/'.$due->id, ['title' => 'Edited title', 'slug' => $due->slug])
+            ->assertOk()->assertJsonPath('data.status', 'published')
+            ->assertJsonPath('data.stored_status', 'scheduled');
+
+        // A title edit must not change scheduler state or reinterpret the stored timestamp.
         $this->assertDatabaseHas('posts', [
             'id' => $due->id,
             'status' => 'scheduled',
             'published' => false,
-            'published_at' => $due->published_at,
+            'published_at' => $originalTime,
+            'title' => 'Edited title',
         ]);
+        $this->putJson('/api/admin/posts/'.$future->id, ['published_at' => '2026-12-20T05:00:00Z'])
+            ->assertOk()->assertJsonPath('data.status', 'scheduled');
+        $this->assertSame('2026-12-20 08:30:00', $future->fresh()->getRawOriginal('published_at'));
     }
 }

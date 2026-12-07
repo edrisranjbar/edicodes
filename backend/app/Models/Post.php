@@ -74,6 +74,11 @@ class Post extends Model
         return false;
     }
 
+    public function effectivePublicationStatus(): string
+    {
+        return $this->isPublished() ? 'published' : ($this->status ?? 'draft');
+    }
+
     /**
      * Get the comments for the post.
      */
