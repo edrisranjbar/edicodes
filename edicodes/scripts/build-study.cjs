@@ -19,7 +19,8 @@ const walk = folder => fs.readdirSync(folder, { withFileTypes: true }).flatMap(i
 const inputs = [path.join(source, 'index.html')]
 for (const folder of ['chapters', 'intensive', ...Array.from({ length: 84 }, (_, i) => `day-${String(i + 1).padStart(2, '0')}`)]) inputs.push(...walk(path.join(source, folder)))
 inputs.push(path.join(source, 'book', 'index.html'))
-for (let i = 1; i <= 7; i++) inputs.push(...walk(path.join(source, 'book', `chapter-${String(i).padStart(2, '0')}`)))
+const book = JSON.parse(fs.readFileSync(path.join(source, 'book', 'catalog.json'), 'utf8'))
+for (const { id } of book.chapters) inputs.push(...walk(path.join(source, 'book', `chapter-${String(id).padStart(2, '0')}`)))
 let css = fs.readFileSync(path.join(source, 'assets', 'styles.css'), 'utf8')
 const fontFiles = ['Vazir-Regular-FD.ttf', 'Vazir-Bold-FD.ttf', 'Morabba-Bold.ttf']
 let fontIndex = 0
@@ -79,7 +80,7 @@ for (const input of inputs) {
   write(path.join(output, 'pages', filename), JSON.stringify(page))
   manifest.pages[routeFor(relative)] = `/study-content/pages/${filename}`
 }
-manifest.book = JSON.parse(fs.readFileSync(path.join(source, 'book', 'catalog.json'), 'utf8'))
+manifest.book = book
 manifest.revision = hash(JSON.stringify(manifest))
 write(path.join(output, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
 console.log(`Prepared ${Object.keys(manifest.pages).length} native Vue study pages (${manifest.revision})`)
