@@ -18,7 +18,7 @@ const uploadService = {
     const formData = new FormData();
 
     // Add video file
-    formData.append('video', videoFile);
+    if (videoFile) formData.append('video', videoFile);
 
     // Add content data
     Object.keys(contentData).forEach(key => {

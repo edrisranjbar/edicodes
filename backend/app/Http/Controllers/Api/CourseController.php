@@ -255,7 +255,7 @@ class CourseController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $content
+            'data' => $content->makeVisible('video_embed_url')
         ]);
     }
 

@@ -49,7 +49,7 @@
         <!-- Video Upload -->
         <div>
           <label class="block text-sm font-medium text-gray-300 mb-2 font-vazir">
-            فایل ویدیو *
+            فایل ویدیو (اختیاری)
           </label>
 
           <!-- Show existing video preview when editing -->
@@ -75,7 +75,6 @@
               type="file"
               accept="video/*"
               @change="handleVideoUpload"
-              required
               class="hidden"
             />
             <button
@@ -93,6 +92,20 @@
               فایل فعلی: {{ editingContent.video_path.split('/').pop() }}
             </span>
           </div>
+        </div>
+
+        <div>
+          <label for="course-video-embed" class="block text-sm font-medium text-gray-300 mb-2 font-vazir">
+            ویدیوی یوتیوب یا آپارات (اختیاری)
+          </label>
+          <textarea id="course-video-embed" v-model="form.video_embed_url" dir="ltr" rows="2"
+            aria-describedby="course-video-embed-help"
+            placeholder="https://… or &lt;iframe …&gt;"
+            class="w-full px-3 py-2 bg-black/50 border border-white/20 rounded-lg text-white"
+          />
+          <p id="course-video-embed-help" class="text-xs text-gray-400 mt-1 font-vazir">
+            لینک ویدیو یا کد Embed را وارد کنید. در صورت وجود هر دو، ویدیوی جاسازی‌شده نمایش داده می‌شود.
+          </p>
         </div>
 
         <!-- Order -->
@@ -153,24 +166,8 @@
 
 <script setup>
 import { ref, watch, computed } from 'vue';
-import courseContentService from '@/services/courseContentService';
 import uploadService from '@/services/uploadService';
-import axios from 'axios';
-
-// Create axios instance with auth header (same as service)
-const createAuthInstance = () => {
-  const token = localStorage.getItem('admin_token');
-  const instance = axios.create({
-    baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Accept': 'application/json'
-    }
-  });
-  return instance;
-};
-
-
+import { normalizeLessonVideo } from '@/utils/lessonVideo';
 
 const props = defineProps({
   showModal: {
@@ -201,6 +198,7 @@ const selectedVideo = ref(null);
 const form = ref({
   title: '',
   content: '',
+  video_embed_url: '',
   order: '',
   is_free: false
 });
@@ -220,6 +218,7 @@ watch(() => props.showModal, (newVal) => {
       form.value = {
         title: props.editingContent.title,
         content: props.editingContent.content,
+        video_embed_url: props.editingContent.video_embed_url || '',
         order: props.editingContent.order,
         is_free: props.editingContent.is_free
       };
@@ -228,6 +227,7 @@ watch(() => props.showModal, (newVal) => {
       form.value = {
         title: '',
         content: '',
+        video_embed_url: '',
         order: '',
         is_free: false
       };
@@ -236,14 +236,6 @@ watch(() => props.showModal, (newVal) => {
     selectedVideo.value = null;
   }
 });
-
-// Utility methods
-const formatDuration = (seconds) => {
-  if (!seconds) return '0:00';
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
-};
 
 // File handling methods
 const handleVideoUpload = (event) => {
@@ -271,23 +263,25 @@ const handleVideoUpload = (event) => {
 
 
 const handleSubmit = async () => {
+  const input = form.value.video_embed_url.trim()
+  const embed = input ? normalizeLessonVideo(input) : ''
+  if (input && !embed) {
+    alert('لینک یا کد Embed معتبر یوتیوب یا آپارات را وارد کنید.')
+    return
+  }
+  if (!form.value.content?.trim() && !embed && !selectedVideo.value && !props.editingContent?.video_path) {
+    alert('متن درس، لینک ویدیو یا فایل ویدیو را وارد کنید.')
+    return
+  }
+  const data = { ...form.value, video_embed_url: embed }
   try {
-    submitting.value = true;
-
+    submitting.value = true
     if (props.isEditing) {
-      // Update existing content with video
-      console.log('📝 Updating content with video');
-      await uploadService.updateVideo(props.courseId, props.editingContent.id, selectedVideo.value, form.value);
-      emit('success', { action: 'update', type: 'video', data: form.value });
+      await uploadService.updateVideo(props.courseId, props.editingContent.id, selectedVideo.value, data)
+      emit('success', { action: 'update', data })
     } else {
-      // Create new content with video
-      console.log('📝 Creating content with video');
-      if (!selectedVideo.value) {
-        alert('لطفاً فایل ویدیو را انتخاب کنید.');
-        return;
-      }
-      await uploadService.uploadVideo(props.courseId, selectedVideo.value, form.value);
-      emit('success', { action: 'create', type: 'video', data: form.value });
+      await uploadService.uploadVideo(props.courseId, selectedVideo.value, data)
+      emit('success', { action: 'create', data })
     }
 
     emit('close');
@@ -295,7 +289,7 @@ const handleSubmit = async () => {
     console.error('❌ Content operation failed:', error);
 
     // User-friendly error message
-    let errorMessage = 'خطا در آپلود ویدیو';
+    let errorMessage = 'خطا در ذخیرهٔ درس';
 
     // Show detailed validation errors if available
     if (error.response?.data?.errors) {

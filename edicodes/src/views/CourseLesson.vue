@@ -29,7 +29,13 @@
           <h1 class="text-2xl font-bold mb-8">{{ lesson.title }}</h1>
           <div class="whitespace-pre-wrap [overflow-wrap:anywhere] leading-loose">{{ lesson.content }}</div>
         </article>
-        <video v-if="lesson.video_url" :src="lesson.video_url" controls class="w-full mt-8 rounded-xl" />
+        <div v-if="videoEmbed" class="mt-8 aspect-video overflow-hidden rounded-xl">
+          <iframe :src="videoEmbed" :title="`ویدیوی آموزشی: ${lesson.title}`"
+            class="h-full w-full border-0" loading="lazy" allowfullscreen
+            sandbox="allow-scripts allow-same-origin allow-presentation"
+            referrerpolicy="strict-origin-when-cross-origin" />
+        </div>
+        <video v-else-if="lesson.video_url" :src="lesson.video_url" controls class="w-full mt-8 rounded-xl" />
         <div class="course-reader-completion">
           <button type="button" :aria-pressed="isCompleted(lesson)" class="course-reader-complete-button" :class="{ 'is-completed': isCompleted(lesson) }" @click="toggleCompleted">
             {{ isCompleted(lesson) ? '✓ این درس را خوانده‌ام — لغو علامت' : 'این درس را خواندم' }}
@@ -50,6 +56,7 @@
 import { computed, ref, watch, nextTick, onBeforeUnmount } from 'vue';
 import { useRoute } from 'vue-router';
 import courseService from '@/services/courseService';
+import { normalizeLessonVideo } from '@/utils/lessonVideo';
 import { sanitizeLessonHtml, handleLessonAction } from '@/utils/lessonHtml';
 import { courseProgressKey, readCourseProgress, writeCourseProgress, summarizeCourseProgress } from '@/utils/courseProgress';
 import '@/assets/css/pythonLesson.css';
@@ -86,6 +93,7 @@ const originalTitle = document.title;
 const index = computed(() => lessons.value.findIndex(item => item.id === lesson.value?.id));
 const previous = computed(() => lessons.value[index.value - 1]);
 const next = computed(() => lessons.value[index.value + 1]);
+const videoEmbed = computed(() => normalizeLessonVideo(lesson.value?.video_embed_url));
 const safeHtml = computed(() => sanitizeLessonHtml(lesson.value?.content));
 const lessonRoute = item => ({ name: 'course-lesson', params: { slug: route.params.slug, order: item.order } });
 const onAction = event => handleLessonAction(event, article.value);
