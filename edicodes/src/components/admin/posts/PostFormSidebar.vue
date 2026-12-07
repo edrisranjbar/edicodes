@@ -58,6 +58,9 @@
 
       <div>
         <label for="status" class="block text-white font-vazir mb-2">وضعیت</label>
+        <p v-if="post.stored_status === 'scheduled' && post.effective_status === 'published'" class="text-xs text-green-400 mb-2 font-vazir">
+          منتشر شده: زمان انتشار رسیده و مطلب در سایت در دسترس است.
+        </p>
         <div class="relative">
           <select
             id="status"

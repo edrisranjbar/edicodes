@@ -126,14 +126,10 @@
               </td>
               <td class="py-4 pl-3">
                 <span
-                  :class="
-                    post.published
-                      ? 'bg-green-500/10 text-green-500'
-                      : 'bg-yellow-500/10 text-yellow-500'
-                  "
+                  :class="postPublicationBadge(post).css"
                   class="inline-flex px-2 py-1 text-xs rounded-full font-vazir"
                 >
-                  {{ post.published ? 'منتشر شده' : 'پیش‌نویس' }}
+                  {{ postPublicationBadge(post).label }}
                 </span>
               </td>
             </tr>
@@ -438,6 +434,7 @@ import {
   Filler,
 } from 'chart.js'
 import moment from 'moment-jalaali'
+import { postPublicationBadge } from '@/utils/postPublication'
 import ActionLink from '@/components/admin/ActionLink.vue'
 
 ChartJS.register(
