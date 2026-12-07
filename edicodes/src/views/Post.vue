@@ -118,16 +118,19 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+import { ref, inject, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import analyticsService from '@/services/analyticsService';
 import { publicHttp } from '@/services/publicRequests.js';
 import CommentSection from '../components/CommentSection.vue';
 import { resolvePostMetadata, searchMeta } from '../utils/searchMeta';
+import { blogSeedKey } from '../utils/blogSeed';
 
 const route = useRoute();
 const router = useRouter();
-const post = ref({
+const initialArticle = inject(blogSeedKey, () => null)();
+const bootArticle = initialArticle?.slug === route.params.slug ? initialArticle : null;
+const post = ref(bootArticle?.post ?? {
   title: '',
   summary: '',
   meta_title: '',
@@ -137,8 +140,8 @@ const post = ref({
   category: null,
   image: ''
 });
-const loading = ref(true);
-const error = ref(null);
+const loading = ref(!bootArticle);
+const error = ref(bootArticle && !bootArticle.post ? 'مطلب مورد نظر پیدا نشد.' : null);
 const imageError = ref(false);
 
 // Create a computed property for the current URL that initializes only after component is mounted
@@ -167,14 +170,14 @@ onBeforeUnmount(() => {
   postRequest++;
   articleRequest?.abort();
 });
-const fetchPost = async (slug) => {
+const fetchPost = async (slug, keepReadable = false) => {
   articleRequest?.abort();
   articleRequest = new AbortController();
   const { signal } = articleRequest;
   const request = ++postRequest;
   const isCurrent = () => request === postRequest && route.name === 'post' && route.params.slug === slug;
   try {
-    loading.value = true;
+    loading.value = !keepReadable;
     error.value = null;
 
     const response = await publicHttp.get(`${import.meta.env.VITE_API_BASE_URL}/posts/slug/${encodeURIComponent(slug)}`, { signal });
@@ -189,7 +192,7 @@ const fetchPost = async (slug) => {
       updateSeoMeta(post.value);
       analyticsService.recordPostView(Number(post.value.id), route.path);
     } else {
-      error.value = 'خطا در دریافت اطلاعات';
+      if (!keepReadable) error.value = 'خطا در دریافت اطلاعات';
       loading.value = false;
       return;
     }
@@ -207,6 +210,10 @@ const fetchPost = async (slug) => {
       return;
     }
 
+    if (keepReadable) {
+      analyticsService.recordPostView(Number(post.value.id), route.path);
+      return;
+    }
     error.value = 'دریافت مطلب ممکن نشد. اتصال را بررسی کنید و دوباره تلاش کنید.';
     loading.value = false;
   }
@@ -226,7 +233,12 @@ onMounted(async () => {
   }
 
   if (route.params.slug) {
-    await fetchPost(route.params.slug);
+    if (bootArticle && !bootArticle.post) {
+      searchMeta({ path: route.path, title: 'مطلب پیدا نشد | ادیکدز', noindex: true });
+      return;
+    }
+    if (bootArticle?.post) updateSeoMeta(bootArticle.post);
+    await fetchPost(route.params.slug, Boolean(bootArticle?.post));
   } else {
     router.push('/blog');
   }
