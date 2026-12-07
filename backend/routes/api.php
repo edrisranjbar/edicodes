@@ -83,6 +83,7 @@ Route::get('/health', function() {
 });
 
 // Public Blog routes
+Route::get('/sitemap.xml', \App\Http\Controllers\Api\PublicSitemapController::class);
 Route::apiResource('categories', \App\Http\Controllers\Api\CategoryController::class)->only(['index', 'show']);
 Route::apiResource('posts', \App\Http\Controllers\Api\PostController::class)->only(['index', 'show']);
 Route::get('posts/slug/{slug}', [\App\Http\Controllers\Api\PostController::class, 'findBySlug']);
