@@ -41,4 +41,3 @@ Check one known draft and one future post using a signed-out request: both must 
 design, comments and one article heading after boot. Also check `/blog` and `/courses`
 URL still route through Vue. These production steps are intentionally not performed
 by the code change itself.
-
