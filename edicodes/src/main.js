@@ -3,6 +3,7 @@ import './assets/css/tailwind.css'
 import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
+import { blogSeedKey, readBlogSeed } from './utils/blogSeed'
 
 /* Import FontAwesome core */
 import { library } from '@fortawesome/fontawesome-svg-core'
@@ -69,6 +70,12 @@ const showStartupError = () => { if (startupError) startupError.hidden = false }
 router.onError(showStartupError)
 router.afterEach((_, __, failure) => { if (!failure && startupError) startupError.hidden = true })
 router.isReady().then(() => {
+  let seed = readBlogSeed(document, router.currentRoute.value.params.slug)
+  app.provide(blogSeedKey, () => {
+    const initial = seed
+    seed = null
+    return initial
+  })
   app.mount('#app')
   if (startupError) startupError.hidden = true
   window.clearTimeout(window.edicodesStartupTimer)

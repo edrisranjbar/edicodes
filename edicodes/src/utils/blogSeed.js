@@ -1,3 +1,5 @@
+export const blogSeedKey = Symbol('edicodes-blog-seed')
+
 // The first HTTP response includes one matching snapshot for the public post route.
 export function readBlogSeed(document, slug) {
   const script = document.getElementById('edicodes-blog-seed')

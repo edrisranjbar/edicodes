@@ -118,17 +118,18 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+import { ref, inject, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import analyticsService from '@/services/analyticsService';
 import { publicHttp } from '@/services/publicRequests.js';
 import CommentSection from '../components/CommentSection.vue';
 import { resolvePostMetadata, searchMeta } from '../utils/searchMeta';
-import { readBlogSeed } from '../utils/blogSeed';
+import { blogSeedKey } from '../utils/blogSeed';
 
 const route = useRoute();
 const router = useRouter();
-const bootArticle = readBlogSeed(document, route.params.slug);
+const initialArticle = inject(blogSeedKey, () => null)();
+const bootArticle = initialArticle?.slug === route.params.slug ? initialArticle : null;
 const post = ref(bootArticle?.post ?? {
   title: '',
   summary: '',
