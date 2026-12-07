@@ -232,7 +232,11 @@ onMounted(async () => {
   }
 
   if (route.params.slug) {
-    if (bootArticle && !bootArticle.post) return;
+    if (bootArticle && !bootArticle.post) {
+      searchMeta({ path: route.path, title: 'مطلب پیدا نشد | ادیکدز', noindex: true });
+      return;
+    }
+    if (bootArticle?.post) updateSeoMeta(bootArticle.post);
     await fetchPost(route.params.slug, Boolean(bootArticle?.post));
   } else {
     router.push('/blog');
