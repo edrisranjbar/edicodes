@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PostResource;
+use App\Models\Admin;
+use App\Models\PageView;
 use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class PostController extends Controller
@@ -17,7 +20,36 @@ class PostController extends Controller
      */
     public function index(Request $request)
     {
+        return $this->listPosts($request);
+    }
+
+    public function adminIndex(Request $request)
+    {
+        $admin = $request->user();
+        abort_unless($admin instanceof Admin && $admin->is_active, 403);
+
+        return $this->listPosts($request, includeUniqueViewers: true);
+    }
+
+    private function listPosts(Request $request, bool $includeUniqueViewers = false)
+    {
         $query = Post::with('category');
+
+        if ($includeUniqueViewers) {
+            // These sources use different identities; adding their counts would double-count.
+            $viewerCount = config('traffic_analytics.collection_enabled')
+                ? DB::table('analytics_events')
+                    ->whereColumn('analytics_events.post_id', 'posts.id')
+                    ->where('kind', 'page_view')
+                    ->where('route_name', 'post')
+                    ->selectRaw('COUNT(DISTINCT visitor_key)')
+                : PageView::query()
+                    ->whereColumn('page_views.page_id', 'posts.id')
+                    ->where('page_type', (new Post)->getMorphClass())
+                    ->selectRaw(PageView::uniqueVisitorCountSql());
+
+            $query->addSelect(['unique_viewers_count' => $viewerCount]);
+        }
 
         // Check if this is an admin request (authenticated) or public request
         if ($request->user()) {
