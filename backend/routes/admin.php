@@ -57,7 +57,8 @@ Route::prefix('admin')->middleware(['auth:sanctum'])->group(function () {
 
     // Admin Blog Management Routes
     Route::apiResource('categories', CategoryController::class);
-    Route::apiResource('posts', PostController::class);
+    Route::get('/posts', [PostController::class, 'adminIndex'])->name('admin.posts.index');
+    Route::apiResource('posts', PostController::class)->except('index');
     Route::apiResource('youtube-videos', YouTubeVideoController::class)->only(['index', 'store', 'update', 'destroy']);
 
     // Admin Comment Management Routes

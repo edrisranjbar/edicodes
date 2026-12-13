@@ -96,6 +96,10 @@
               <th class="py-3 px-3 text-sm font-vazir text-white/60 font-normal">دسته‌بندی</th>
               <th class="py-3 px-3 text-sm font-vazir text-white/60 font-normal">تاریخ</th>
               <th class="py-3 px-3 text-sm font-vazir text-white/60 font-normal">وضعیت</th>
+              <th scope="col" class="py-3 px-3 text-sm font-vazir text-white/60 font-normal whitespace-nowrap"
+                  title="تعداد تقریبی بازدیدکنندگان یکتا بر اساس داده‌های ثبت‌شده، نه تعداد کل بازدیدها">
+                بازدیدکننده یکتا
+              </th>
               <th class="py-3 pl-6 text-sm font-vazir text-white/60 font-normal">عملیات</th>
             </tr>
           </thead>
@@ -124,6 +128,9 @@
                 >
                   {{ statusLabel(post) }}
                 </span>
+              </td>
+              <td class="py-4 px-3 text-sm font-vazir text-white/70 whitespace-nowrap tabular-nums">
+                {{ post.unique_viewers_count == null ? '—' : viewerCountFormatter.format(post.unique_viewers_count) }}
               </td>
               <td class="py-4 pl-6">
                 <div class="flex items-center space-x-2 space-x-reverse">
@@ -255,6 +262,7 @@ const showDeleteModal = ref(false);
 const postToDelete = ref(null);
 const isDeleting = ref(false);
 const toasts = ref([]);
+const viewerCountFormatter = new Intl.NumberFormat('fa-IR');
 
 const formatDate = (dateString) => {
   if (!dateString) return '';

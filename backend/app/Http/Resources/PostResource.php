@@ -30,6 +30,7 @@ class PostResource extends JsonResource
             'category' => new CategoryResource($this->whenLoaded('category')),
             'comments' => CommentResource::collection($this->whenLoaded('approvedComments')),
             'comments_count' => $this->whenCounted('approvedComments'),
+            'unique_viewers_count' => $this->whenHas('unique_viewers_count', fn ($count) => (int) $count),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
