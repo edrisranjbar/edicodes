@@ -26,6 +26,7 @@ class PostSeoApiTest extends TestCase
             'content' => '<p>محتوای نمونه</p>',
             'category_id' => $category->id,
             'published' => true,
+            'status' => 'published',
             'published_at' => now(),
             'meta_title' => 'عنوان متا برای لاراول',
             'meta_description' => 'توضیح متا برای مقاله لاراول',

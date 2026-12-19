@@ -64,6 +64,28 @@ class Post extends Model
     }
 
     /**
+     * Public article detail requires the workflow state/date to win over legacy flags.
+     */
+    public function scopePubliclyViewable($query)
+    {
+        $now = now();
+
+        return $query
+            ->where(function ($visibility) use ($now) {
+                $visibility->where('status', 'published')
+                    ->orWhere(function ($scheduled) use ($now) {
+                        $scheduled->where('status', 'scheduled')->where('published_at', '<=', $now);
+                    })
+                    ->orWhere(function ($legacy) {
+                        $legacy->whereNull('status')->where('published', true);
+                    });
+            })
+            ->where(function ($publication) use ($now) {
+                $publication->whereNull('published_at')->orWhere('published_at', '<=', $now);
+            });
+    }
+
+    /**
      * Determine if the post is published (including scheduled posts whose time has arrived).
      */
     public function isPublished()
