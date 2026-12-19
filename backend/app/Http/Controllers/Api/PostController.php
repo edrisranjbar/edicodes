@@ -9,6 +9,7 @@ use App\Models\PageView;
 use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -125,6 +126,7 @@ class PostController extends Controller
         $validated['status'] = $status;
         $validated['published'] = $status === 'published';
 
+        $this->normalizePublicationTime($validated);
         $post = Post::create($validated);
 
         // Regenerate sitemap after creating a post
@@ -189,8 +191,11 @@ class PostController extends Controller
         }
 
         $status = $validated['status'] ?? null;
+        $date = array_key_exists('published_at', $validated)
+            ? $validated['published_at']
+            : $post->published_at;
 
-        if ($status === 'scheduled' && empty($validated['published_at'])) {
+        if (($status ?? $post->status) === 'scheduled' && !$date) {
             return response()->json(['message' => 'برای زمان‌بندی انتشار باید تاریخ و زمان انتشار مشخص شود.'], 422);
         }
 
@@ -203,12 +208,22 @@ class PostController extends Controller
             $validated['published'] = $status === 'published';
         }
 
+        $this->normalizePublicationTime($validated);
+
         $post->update($validated);
 
         // Regenerate sitemap after updating a post
         $this->regenerateSitemap();
 
         return new PostResource($post->load('category'));
+    }
+
+    private function normalizePublicationTime(array &$validated): void
+    {
+        if (isset($validated['published_at'])) {
+            $validated['published_at'] = Carbon::parse($validated['published_at'])
+                ->setTimezone(config('app.timezone'));
+        }
     }
 
     /**

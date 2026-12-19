@@ -116,6 +116,7 @@ import axios from 'axios';
 import BlockEditor from '@/components/admin/BlockEditor.vue';
 import PostFormSidebar from '@/components/admin/posts/PostFormSidebar.vue';
 import PostSeoPanel from '@/components/admin/posts/PostSeoPanel.vue';
+import { publicationEditState, publicationPayload } from '@/utils/postPublication';
 
 const route = useRoute();
 const router = useRouter();
@@ -125,6 +126,7 @@ const categories = ref([]);
 const editorMode = ref('visual');
 const seoPanel = ref(null);
 const editorInstance = ref(0);
+let initialPublication = null;
 /** Mount TipTap only after post HTML is loaded when editing — avoids empty→full setContent ProseMirror bugs */
 const blockEditorReady = ref(!route.params.id);
 
@@ -204,6 +206,7 @@ async function fetchCategories() {
 // Fetch post data if editing
 async function fetchPost(id) {
   blockEditorReady.value = false;
+  initialPublication = null;
   try {
     console.log('Fetching post with ID:', id);
 
@@ -233,10 +236,9 @@ async function fetchPost(id) {
       postData.published_at = formatDateTime(new Date());
     }
 
-    // Backwards compatibility: map old `published` boolean to `status` if `status` not present
-    if (!postData.status) {
-      postData.status = postData.published ? 'published' : 'draft';
-    }
+    postData.effective_status = postData.status;
+    initialPublication = publicationEditState(postData);
+    postData.status = initialPublication.status;
 
     // Set category_id if it exists
     if (postData.category) {
@@ -269,6 +271,11 @@ async function savePost() {
     isSaving.value = true;
     error.value = '';
 
+    if (isEditing.value && !initialPublication) {
+      error.value = 'وضعیت اصلی مطلب بارگذاری نشده است.';
+      return;
+    }
+
     // Prepare data for API
     const postData = {
       title: post.value.title,
@@ -278,9 +285,7 @@ async function savePost() {
       meta_description: post.value.meta_description,
       content: post.value.content,
       image: post.value.image,
-      status: post.value.status,
-      published: post.value.status === 'published',
-      published_at: post.value.published_at,
+      ...publicationPayload(post.value, isEditing.value ? initialPublication : null),
       category_id: post.value.category_id
     };
 
