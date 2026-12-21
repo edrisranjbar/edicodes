@@ -15,7 +15,7 @@
           </div>
           
           <p class="text-base sm:text-lg text-white/60 leading-relaxed font-vazir max-w-2xl">
-            سلام! <span class="inline-block animate-wave">👋</span> من ادریسم، برنامه نویس و علاقه مند به لینوکس و دنیای نرم‌افزار. ده ساله که با PHP و Python سروکار دارم.
+            سلام! <span class="inline-block hero-animate-wave">👋</span> من ادریسم، برنامه نویس و علاقه مند به لینوکس و دنیای نرم‌افزار. ده ساله که با PHP و Python سروکار دارم.
              اینجا تجربیاتم رو به اشتراک می‌ذارم و از آشنایی با برنامه‌نویس‌های جدید خوشحال میشم! 
           </p>
           
@@ -23,14 +23,14 @@
             <a
               href="https://linkedin.com/in/edrisranjbar"
               target="_blank"
-              class="btn-primary font-vazir flex items-center gap-2"
+              class="hero-btn-primary font-vazir flex items-center gap-2"
             >
               <font-awesome-icon :icon="['fab', 'linkedin']" />
               لینکدین من
             </a>
             <router-link
               to="/#blog"
-              class="btn-secondary font-vazir flex items-center gap-2"
+              class="hero-btn-secondary font-vazir flex items-center gap-2"
             >
               <font-awesome-icon icon="book" />
               مطالب وبلاگ
@@ -41,7 +41,7 @@
         <!-- Profile Image -->
         <div class="relative order-first lg:order-last">
           <img
-            src="@/assets/images/hero.jpg"
+            src="/hero.jpg"
             alt="ادریس رنجبر"
             width="407"
             height="576"
@@ -59,23 +59,23 @@
   </section>
 </template>
 
-<style scoped>
-.btn-primary {
+<style>
+.hero-btn-primary {
   @apply px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition-colors duration-200 font-medium;
 }
 
-.btn-secondary {
+.hero-btn-secondary {
   @apply px-6 py-3 bg-transparent hover:bg-white/10 text-white border border-white/20 hover:border-white/40 rounded-lg transition-all duration-200 font-medium;
 }
 
-@keyframes wave {
+@keyframes hero-wave {
   0%, 100% { transform: rotate(0deg); }
   25% { transform: rotate(-10deg); }
   75% { transform: rotate(10deg); }
 }
 
-.animate-wave {
-  animation: wave 1.5s infinite;
+.hero-animate-wave {
+  animation: hero-wave 1.5s infinite;
   transform-origin: bottom center;
   display: inline-block;
 }

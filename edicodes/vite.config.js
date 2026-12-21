@@ -1,3 +1,4 @@
+import homePreview from './scripts/home-preview.js'
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import path from 'path'
@@ -10,7 +11,7 @@ export default defineConfig(({ mode }) => {
     'https://api.edrisranjbar.ir/api').replace(/\/+$/, '')
 
   return {
-    plugins: [vue()],
+    plugins: [vue(), homePreview()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

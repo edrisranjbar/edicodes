@@ -98,19 +98,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import moment from 'moment-jalaali'
-
-const persianYear = ref('')
-
-const toPersianNumber = (number) => {
-  const persianDigits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹']
-  return number.toString().split('').map(digit => persianDigits[digit] || digit).join('')
-}
-
-onMounted(() => {
-  persianYear.value = toPersianNumber(moment().jYear())
-})
+const persianYear = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric' }).format(new Date())
 </script>
 
 <style scoped>

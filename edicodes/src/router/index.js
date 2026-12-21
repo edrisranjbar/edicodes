@@ -1,8 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Home from '@/views/Home.vue'
-import NotFound from '@/views/NotFound.vue'
-import DonationSuccess from '@/views/DonationSuccess.vue'
-import Contact from '@/views/Contact.vue'
 import { searchMeta } from '@/utils/searchMeta'
 import analyticsService from '@/services/analyticsService'
 
@@ -17,7 +14,7 @@ const router = createRouter({
     {
       path: '/contact',
       name: 'contact',
-      component: Contact,
+      component: () => import('@/views/Contact.vue'),
     },
     {
       path: '/study/:pathMatch(.*)*',
@@ -58,7 +55,7 @@ const router = createRouter({
     {
       path: '/donation/success',
       name: 'donation-success',
-      component: DonationSuccess,
+      component: () => import('@/views/DonationSuccess.vue'),
     },
     // Admin routes
     {
@@ -174,7 +171,7 @@ const router = createRouter({
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
-      component: NotFound,
+      component: () => import('@/views/NotFound.vue'),
     },
   ],
   scrollBehavior(to, from, savedPosition) {

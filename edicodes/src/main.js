@@ -69,7 +69,16 @@ const startupError = document.getElementById('startup-error')
 const showStartupError = () => { if (startupError) startupError.hidden = false }
 router.onError(showStartupError)
 router.afterEach((_, __, failure) => { if (!failure && startupError) startupError.hidden = true })
-router.isReady().then(() => {
+router.isReady().then(async () => {
+  // Let the browser paint the built homepage before Vue replaces the preview.
+  const portrait = document.querySelector('#app img[src="/hero.jpg"]')
+  if (portrait && !router.currentRoute.value.hash && !document.hidden) {
+    await Promise.race([
+      portrait.decode().catch(() => {}).then(() =>
+        new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))),
+      new Promise(resolve => setTimeout(resolve, 150)),
+    ])
+  }
   let seed = readBlogSeed(document, router.currentRoute.value.params.slug)
   app.provide(blogSeedKey, () => {
     const initial = seed
@@ -77,6 +86,9 @@ router.isReady().then(() => {
     return initial
   })
   app.mount('#app')
+  // Initial router scrolling can precede mounting the homepage sections.
+  const { name, hash } = router.currentRoute.value
+  if (name === 'home' && hash) document.getElementById(hash.slice(1))?.scrollIntoView()
   if (startupError) startupError.hidden = true
   window.clearTimeout(window.edicodesStartupTimer)
 }).catch(showStartupError)

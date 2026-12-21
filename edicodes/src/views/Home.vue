@@ -1,5 +1,5 @@
 <template>
-  <div class="pt-16" dir="rtl">
+  <div class="pt-16" :class="{ deferred: !$route.hash }" dir="rtl">
     <HeroSection />
     <JourneySection />
     <AboutMeSection />
@@ -21,6 +21,13 @@ import ProjectsSection from '@/components/ProjectsSection.vue'
 </script>
 
 <style scoped>
+/* Keep every section searchable, but skip offscreen layout until needed.
+   Anchor navigation needs the real heights of all preceding sections. */
+.deferred > :nth-child(n + 3) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 800px;
+}
+
 .btn-primary {
   @apply px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg transition-colors duration-200 font-medium;
 }

@@ -58,7 +58,6 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import PostCard from '@/components/PostCard.vue'
-import { publicHttp } from '@/services/publicRequests.js'
 
 const section = ref(null)
 const posts = ref([])
@@ -76,6 +75,7 @@ async function loadPosts() {
   const request = new AbortController()
   active = request
   try {
+    const { publicHttp } = await import('@/services/publicRequests.js')
     const { data } = await publicHttp.get(`${import.meta.env.VITE_API_BASE_URL}/posts`, {
       signal: request.signal, params: { page: 1 },
     })
