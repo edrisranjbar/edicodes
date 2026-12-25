@@ -26,18 +26,10 @@
             <font-awesome-icon icon="book" class="ml-1.5" />
             وبلاگ
           </router-link>
-          <router-link to="/study" class="nav-link" :class="{ active: $route.path.startsWith('/study') }">
+          <router-link to="/courses" class="nav-link" :class="{ active: $route.path === '/courses' || $route.path.startsWith('/courses/') }">
             <font-awesome-icon icon="graduation-cap" class="ml-1.5" />
-            مطالعه
+            آموزش‌ها
           </router-link>
-          <!-- <router-link
-            to="/courses"
-            class="nav-link"
-            :class="{ 'active': $route.path === '/courses' }"
-          >
-            <font-awesome-icon icon="graduation-cap" class="ml-1.5" />
-            دوره های آموزشی
-          </router-link> -->
           <router-link
             to="/#projects"
             class="nav-link"
@@ -108,13 +100,9 @@
             <font-awesome-icon icon="book" class="ml-2" />
             وبلاگ
           </router-link>
-          <router-link to="/study" class="mobile-nav-link" @click="isOpen = false">
-            <font-awesome-icon icon="graduation-cap" class="ml-2" />
-            مطالعه
-          </router-link>
           <router-link to="/courses" class="mobile-nav-link" @click="isOpen = false">
             <font-awesome-icon icon="graduation-cap" class="ml-2" />
-            دوره های آموزشی
+            آموزش‌ها
           </router-link>
           <router-link to="/#projects" class="mobile-nav-link" @click="isOpen = false">
             <font-awesome-icon icon="code" class="ml-2" />
