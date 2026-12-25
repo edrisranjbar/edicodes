@@ -48,6 +48,12 @@ test('shared fonts are local and stylesheet cannot leak into other EdiCodes rout
   assert.ok(css.includes('.study-root .chapter-sidebar'))
   assert.ok(css.includes('.study-root{'))
   for (const [, font] of css.matchAll(/url\("(fonts\/[^\"]+)"\)/g)) assert.ok(fs.existsSync(path.join(root, 'public', path.posix.dirname(manifest.stylesheet), font)))
+})
+
+test('tutorials replace both Study menu entries while the direct Study route stays available', () => {
   const navbar = fs.readFileSync(path.join(root, 'src/components/Navbar.vue'), 'utf8')
-  assert.equal((navbar.match(/to="\/study"/g) || []).length, 2)
+  assert.equal((navbar.match(/to="\/study"/g) || []).length, 0)
+  assert.equal((navbar.match(/to="\/courses"/g) || []).length, 2)
+  const router = fs.readFileSync(path.join(root, 'src/router/index.js'), 'utf8')
+  assert.ok(router.includes("path: '/study/:pathMatch(.*)*'"))
 })
